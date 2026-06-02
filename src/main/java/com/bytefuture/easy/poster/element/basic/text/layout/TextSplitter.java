@@ -52,9 +52,8 @@ public class TextSplitter {
         for (Token token : tokens) {
             // 显式换行符优先级最高
             if (token.type == TokenType.NEWLINE) {
-                TrimResult trim = trimTrailingSpaces(current, currentWidth);
-                lines.add(buildLine(trim.tokens, trim.width));
-                lastCommittedTokens = new ArrayList<>(trim.tokens);
+                TrimResult trim = flushLine(current, currentWidth, lines);
+                lastCommittedTokens = trim.tokens;
                 lastCommittedWidth = trim.width;
                 current = new ArrayList<>();
                 currentWidth = 0;
@@ -76,9 +75,8 @@ public class TextSplitter {
             // 单个 token 自身已经超过整行宽度时，必须进一步拆分
             if (token.width > widthLimit) {
                 if (!current.isEmpty()) {
-                    TrimResult trim = trimTrailingSpaces(current, currentWidth);
-                    lines.add(buildLine(trim.tokens, trim.width));
-                    lastCommittedTokens = new ArrayList<>(trim.tokens);
+                    TrimResult trim = flushLine(current, currentWidth, lines);
+                    lastCommittedTokens = trim.tokens;
                     lastCommittedWidth = trim.width;
                     current = new ArrayList<>();
                     currentWidth = 0;
@@ -120,9 +118,8 @@ public class TextSplitter {
 
             // 超宽的是空格时，直接在空格处分行
             if (token.type == TokenType.SPACE) {
-                TrimResult trim = trimTrailingSpaces(current, currentWidth);
-                lines.add(buildLine(trim.tokens, trim.width));
-                lastCommittedTokens = new ArrayList<>(trim.tokens);
+                TrimResult trim = flushLine(current, currentWidth, lines);
+                lastCommittedTokens = trim.tokens;
                 lastCommittedWidth = trim.width;
                 current = new ArrayList<>();
                 currentWidth = 0;
@@ -137,9 +134,8 @@ public class TextSplitter {
             }
 
             // 普通单词导致超宽：先提交当前行，再把该单词作为下一行的起点
-            TrimResult trim = trimTrailingSpaces(current, currentWidth);
-            lines.add(buildLine(trim.tokens, trim.width));
-            lastCommittedTokens = new ArrayList<>(trim.tokens);
+            TrimResult trim = flushLine(current, currentWidth, lines);
+            lastCommittedTokens = trim.tokens;
             lastCommittedWidth = trim.width;
             current = new ArrayList<>();
             current.add(token);
@@ -326,7 +322,7 @@ public class TextSplitter {
             int codePoint = token.text.codePointAt(i);
             String ch = new String(Character.toChars(codePoint));
             i += Character.charCount(codePoint);
-            int charWidth = getCachedCharBaseWidth(graphics, ch, font);
+            int charWidth = getCachedCharBaseWidth(graphics, ch, font) + letterSpacing;
             if (builder.length() > 0 && width + charWidth > widthLimit) {
                 pieces.add(new Token(TokenType.WORD, builder.toString(), token.style, width, letterSpacing));
                 builder.setLength(0);
@@ -349,6 +345,9 @@ public class TextSplitter {
      * @return trim 结果
      */
     private TrimResult trimTrailingSpaces(List<Token> tokens, int totalWidth) {
+        if (tokens.isEmpty() || tokens.get(tokens.size() - 1).type != TokenType.SPACE) {
+            return new TrimResult(tokens, totalWidth);
+        }
         List<Token> result = new ArrayList<>(tokens);
         int width = totalWidth;
         while (!result.isEmpty() && result.get(result.size() - 1).type == TokenType.SPACE) {
@@ -379,6 +378,20 @@ public class TextSplitter {
             }
         }
         return new TextLine(builder.toString(), width, 0, segments);
+    }
+
+    /**
+     * 提交当前行：trim 尾部空格、构建 TextLine、加入 lines 列表
+     *
+     * @param current     当前行累积的 token
+     * @param currentWidth 当前行累计宽度
+     * @param lines       结果行列表
+     * @return trim 结果
+     */
+    private TrimResult flushLine(List<Token> current, int currentWidth, List<TextLine> lines) {
+        TrimResult trim = trimTrailingSpaces(current, currentWidth);
+        lines.add(buildLine(trim.tokens, trim.width));
+        return trim;
     }
 
     private boolean canMergeSegment(TextLine.Segment previous, Token token) {
