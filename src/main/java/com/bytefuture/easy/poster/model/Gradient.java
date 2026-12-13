@@ -27,6 +27,11 @@ public class Gradient {
     private final GradientDirection direction;
 
     /**
+     * 渐变类型
+     */
+    private GradientType gradientType = GradientType.LINEAR;
+
+    /**
      * 帧
      */
     private float[] fractions;
@@ -47,6 +52,16 @@ public class Gradient {
         return this;
     }
 
+    /**
+     * 设置为径向渐变
+     *
+     * @return 当前实例
+     */
+    public Gradient radial() {
+        this.gradientType = GradientType.RADIAL;
+        return this;
+    }
+
     public static Gradient of(Color[] colors, GradientDirection direction) {
         return new Gradient(colors, direction);
     }
@@ -60,6 +75,16 @@ public class Gradient {
     }
 
     public Paint toGradient(Dimension dimension) {
+        if (gradientType == GradientType.RADIAL) {
+            Point center = dimension.getPoint();
+            float cx = center.getX() + dimension.getWidth() / 2.0f;
+            float cy = center.getY() + dimension.getHeight() / 2.0f;
+            float radius = (float) Math.sqrt(
+                    dimension.getWidth() * dimension.getWidth()
+                            + dimension.getHeight() * dimension.getHeight()) / 2.0f;
+            return new RadialGradientPaint(cx, cy, radius, getFractions(), colors,
+                    MultipleGradientPaint.CycleMethod.NO_CYCLE);
+        }
         Point[] coordinatePoints = direction.calcStartEnd(dimension);
         Point start = coordinatePoints[0];
         Point end = coordinatePoints[1];

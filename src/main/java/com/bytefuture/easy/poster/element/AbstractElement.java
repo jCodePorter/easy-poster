@@ -9,10 +9,12 @@ import com.bytefuture.easy.poster.geometry.Point;
 import com.bytefuture.easy.poster.model.Gradient;
 import com.bytefuture.easy.poster.model.PosterContext;
 import com.bytefuture.easy.poster.model.RelativeDirection;
+import com.bytefuture.easy.poster.model.Shadow;
 import com.bytefuture.easy.tool.support.ColorUtils;
 import lombok.Getter;
 
 import java.awt.*;
+import java.awt.geom.AffineTransform;
 
 /**
  * 视图抽象类，存储共有属性
@@ -41,6 +43,11 @@ public abstract class AbstractElement<T extends AbstractElement> implements IEle
      * 渐变设置
      */
     protected Gradient gradient;
+
+    /**
+     * 阴影设置
+     */
+    protected Shadow shadow;
 
     /**
      * 颜色
@@ -98,6 +105,11 @@ public abstract class AbstractElement<T extends AbstractElement> implements IEle
 
     public T setGradient(Gradient gradient) {
         this.gradient = gradient;
+        return (T) this;
+    }
+
+    public T setShadow(Shadow shadow) {
+        this.shadow = shadow;
         return (T) this;
     }
 
@@ -173,12 +185,57 @@ public abstract class AbstractElement<T extends AbstractElement> implements IEle
     }
 
     public void afterRender(PosterContext context) {
-
+        context.getGraphics().setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1.0F));
     }
 
     public void gradient(PosterContext context, Dimension dimension) {
         if (gradient != null) {
             context.getGraphics().setPaint(this.gradient.toGradient(dimension));
         }
+    }
+
+    /**
+     * 开始旋转变换
+     *
+     * @param context   上下文
+     * @param dimension 元素尺寸
+     * @return 原始 AffineTransform，rotate=0 时返回 null
+     */
+    protected AffineTransform beginRotate(PosterContext context, Dimension dimension) {
+        if (this.rotate == 0) {
+            return null;
+        }
+        Graphics2D g = context.getGraphics();
+        AffineTransform original = g.getTransform();
+        Point pt = dimension.getPoint();
+        int cx = pt.getX() + dimension.getWidth() / 2;
+        int cy = pt.getY() + dimension.getHeight() / 2;
+        g.rotate(Math.toRadians(this.rotate), cx, cy);
+        return original;
+    }
+
+    /**
+     * 恢复旋转变换
+     *
+     * @param context  上下文
+     * @param original 原始 AffineTransform
+     */
+    protected void endRotate(PosterContext context, AffineTransform original) {
+        if (original != null) {
+            context.getGraphics().setTransform(original);
+        }
+    }
+
+    /**
+     * 绘制阴影
+     *
+     * @param context 上下文
+     * @param shape   元素形状
+     */
+    protected void applyShadow(PosterContext context, Shape shape) {
+        if (shadow == null) {
+            return;
+        }
+        shadow.apply(context.getGraphics(), shape);
     }
 }

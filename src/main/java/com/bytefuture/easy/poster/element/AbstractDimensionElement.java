@@ -3,6 +3,7 @@ package com.bytefuture.easy.poster.element;
 import com.bytefuture.easy.poster.geometry.Dimension;
 import com.bytefuture.easy.poster.geometry.Point;
 import com.bytefuture.easy.poster.model.PosterContext;
+import com.bytefuture.easy.poster.utils.RotateUtils;
 
 /**
  * 有明确宽高尺寸的元素
@@ -32,10 +33,16 @@ public abstract class AbstractDimensionElement<T extends AbstractDimensionElemen
         if (position != null) {
             point = position.calculate(posterWidth, posterHeight, realWidth, realHeight);
         }
-        return Dimension.builder()
+        Dimension result = Dimension.builder()
                 .width(realWidth)
                 .height(realHeight)
                 .point(point)
                 .build();
+        if (this.rotate != 0) {
+            int[] newBounds = RotateUtils.newBounds(realWidth, realHeight, this.rotate);
+            result.setRotateWidth(newBounds[0]);
+            result.setRotateHeight(newBounds[1]);
+        }
+        return result;
     }
 }

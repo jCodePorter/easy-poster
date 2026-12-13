@@ -3,10 +3,11 @@ package com.bytefuture.easy.poster.element.basic;
 import com.bytefuture.easy.poster.element.AbstractDimensionElement;
 import com.bytefuture.easy.poster.geometry.Dimension;
 import com.bytefuture.easy.poster.geometry.Point;
+import com.bytefuture.easy.poster.model.LineStyle;
 import com.bytefuture.easy.poster.model.PosterContext;
 
 import java.awt.*;
-import java.awt.geom.Area;
+import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
 import java.util.Optional;
 
@@ -22,6 +23,16 @@ public class CircleElement extends AbstractDimensionElement<CircleElement> {
      * 线宽
      */
     private double borderSize = 0;
+
+    /**
+     * 边框颜色
+     */
+    private Color borderColor;
+
+    /**
+     * 边框样式
+     */
+    private LineStyle borderStyle;
 
     /**
      * 圆形构造器
@@ -54,30 +65,75 @@ public class CircleElement extends AbstractDimensionElement<CircleElement> {
         return this;
     }
 
+    public CircleElement setBorderColor(final Color color) {
+        this.borderColor = color;
+        return this;
+    }
+
+    public CircleElement setBorderColor(final String color) {
+        this.borderColor = com.bytefuture.easy.tool.support.ColorUtils.hexToColor(color);
+        return this;
+    }
+
+    public CircleElement setBorderStyle(final LineStyle style) {
+        this.borderStyle = style;
+        return this;
+    }
+
     @Override
     public Point doRender(PosterContext context, Dimension dimension, int posterWidth, int posterHeight) {
         super.gradient(context, dimension);
         Point point = dimension.getPoint();
         Graphics2D g = context.getGraphics();
-        if (this.borderSize > 0 && this.borderSize < Math.max(this.width, this.height)) {
-            Ellipse2D outer = new Ellipse2D.Double(point.getX(), point.getY(), this.width, this.height);
+
+        int w = dimension.getWidth();
+        int h = dimension.getHeight();
+        Ellipse2D ellipse = new Ellipse2D.Double(point.getX(), point.getY(), w, h);
+
+        applyShadow(context, ellipse);
+
+        AffineTransform original = beginRotate(context, dimension);
+
+        if (borderSize > 0 && borderColor != null) {
             Ellipse2D inner = new Ellipse2D.Double(
                     point.getX() + borderSize,
                     point.getY() + borderSize,
-                    width - 2 * borderSize,
-                    height - 2 * borderSize
+                    w - 2 * borderSize,
+                    h - 2 * borderSize
             );
-            Area ring = new Area(outer);
-            ring.subtract(new Area(inner));
+            g.fill(inner);
+            Color borderC = borderColor != null ? borderColor : this.color;
+            g.setColor(borderC);
+            Stroke savedStroke = g.getStroke();
+            if (borderStyle != null) {
+                g.setStroke(borderStyle.toStroke((int) borderSize));
+            } else {
+                g.setStroke(new BasicStroke((float) borderSize));
+            }
+            g.draw(ellipse);
+            g.setStroke(savedStroke);
+        } else if (borderSize > 0) {
+            Ellipse2D outer = new Ellipse2D.Double(point.getX(), point.getY(), w, h);
+            Ellipse2D inner = new Ellipse2D.Double(
+                    point.getX() + borderSize,
+                    point.getY() + borderSize,
+                    w - 2 * borderSize,
+                    h - 2 * borderSize
+            );
+            java.awt.geom.Area ring = new java.awt.geom.Area(outer);
+            ring.subtract(new java.awt.geom.Area(inner));
             g.fill(ring);
         } else {
-            g.fillOval(point.getX(), point.getY(), this.width, this.height);
+            g.fill(ellipse);
         }
+
+        endRotate(context, original);
         return dimension.getPoint();
     }
 
     @Override
     public void beforeRender(PosterContext context) {
+        super.beforeRender(context);
         context.getGraphics().setColor(Optional.ofNullable(this.color).orElse(context.getConfig().getColor()));
     }
 }

@@ -120,6 +120,29 @@ public void testRelativePosition() throws Exception {
 
 ## 3.2 更新记录
 
+### 0.2.1
+
+- 图形元素增强
+  - 圆形/矩形：边框颜色支持独立设置（`setBorderColor`）
+  - 圆形/矩形：边框支持虚线样式（`setBorderStyle`）
+  - 矩形：支持四角独立圆角（`setCornerRadius`）
+  - 圆形/矩形/线段/图片：支持旋转（`setRotate`）
+  - 圆形/矩形/线段/图片：支持透明度（`setAlpha`）修复
+  - 圆形/矩形/线段/图片：支持阴影效果（`setShadow`）
+- 线段元素增强
+  - 支持箭头（`setArrow`）
+  - 支持折线/多段线（传入 `List<Point>`）
+  - 支持端点样式（`setLineCap`）
+  - 支持渐变色
+  - 支持自定义虚线样式（`setDashPattern`）
+- 图片元素增强
+  - 支持形状裁剪：圆形/圆角矩形（`setClipCircle`/`setClipRoundedRect`）
+  - 支持边框（`setBorderSize`/`setBorderColor`）
+  - 支持渐变蒙层（`setOverlayGradient`）
+  - 旋转改为渲染级变换，不再修改原始图片
+- 渐变增强
+  - 支持径向渐变（`Gradient.radial()`）
+
 ### 0.1.0
 
 - 文本元素
