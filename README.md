@@ -96,6 +96,52 @@ public void testRelativePosition() throws Exception {
 }
 ```
 
+## 2.3 模板与多格式输出
+
+0.3.0 起支持由模板 JSON 驱动渲染，并可输出 PNG、JPG、PDF。模板字段完整说明请参考 [docs/template-schema.md](docs/template-schema.md)。
+
+**模板渲染：**
+
+```java
+String json = "{\"version\":1,\"width\":750,\"height\":1000,"
+        + "\"background\":{\"type\":\"gradient\",\"colors\":[\"#EAF2FF\",\"#FFFFFF\"],"
+        + "\"direction\":\"TOP_BOTTOM\"},"
+        + "\"elements\":[{\"type\":\"text\",\"text\":\"欢迎 ${name}\",\"fontSize\":44,"
+        + "\"position\":{\"mode\":\"relative\",\"anchor\":\"TOP_CENTER\","
+        + "\"margin\":{\"top\":80}}}]}";
+
+Map<String, Object> data = new HashMap<>();
+data.put("name", "easy-poster");
+
+PosterTemplate template = new TemplateParser().parse(json);
+EasyPoster poster = TemplateRenderer.toPoster(template, data);
+poster.asFile("png", "output/template.png");
+poster.asFile("pdf", "output/template.pdf");
+```
+
+**画布背景与多格式输出：**
+
+```java
+PosterOptions options = PosterOptions.builder()
+        .size(750, 1334)
+        .dpi(150)
+        .background(Backgrounds.image("classpath:bg.jpg", Fit.COVER))
+        .build();
+
+EasyPoster poster = new EasyPoster(options);
+poster.addTextElement("标题").setFontSize(48);
+poster.asFile("jpg", "output/poster.jpg");
+byte[] pdf = poster.asBytes("pdf");
+```
+
+**模板导出：**
+
+```java
+String json = PosterSerializer.toJson(poster);
+```
+
+模板类型包括文本、图片、矩形、圆形、线段、二维码、五角星、正多边形、四种图表，以及 `compose` 组合与 `repeat` 平铺。导出当前支持基础元素，图表与嵌套元素将在后续版本补齐。
+
 # 3. 迭代计划
 
 ## 3.1 未来规划
@@ -119,6 +165,22 @@ public void testRelativePosition() throws Exception {
 以及支持更多的基础元素
 
 ## 3.2 更新记录
+
+### 0.3.0
+
+- 模板化
+  - `TemplateParser` 解析模板 JSON
+  - `TemplateRenderer` 支持 `${key}` 数据绑定渲染
+  - 支持文本、图片、矩形、圆形、线段、二维码、五角星、正多边形
+  - 支持柱状图、折线图、饼图、漏斗图
+  - 支持 `compose` 组合元素与 `repeat` 平铺元素
+- 输出管线
+  - 新增画布背景：白色、透明、纯色、图片、渐变
+  - 新增 JPG/JPEG 与 PDF 输出
+  - `PosterOptions` 支持尺寸、DPI、背景配置
+- 模板导出
+  - `PosterSerializer` 将基础元素导出为模板 JSON
+- 升级说明见 [upgrade/v0.3.0.md](upgrade/v0.3.0.md)
 
 ### 0.2.1
 

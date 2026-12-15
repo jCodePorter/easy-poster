@@ -9,17 +9,23 @@ import com.bytefuture.easy.poster.element.chart.PieChartElement;
 import com.bytefuture.easy.poster.exception.PosterException;
 import com.bytefuture.easy.poster.geometry.Point;
 import com.bytefuture.easy.poster.model.Config;
+import com.bytefuture.easy.poster.options.PosterOptions;
 import com.bytefuture.easy.poster.model.PosterContext;
 import com.bytefuture.easy.poster.model.PosterListener;
+import com.bytefuture.easy.poster.format.ImagePosterEncoder;
+import com.bytefuture.easy.poster.format.OutputFormat;
+import com.bytefuture.easy.poster.format.PdfPosterEncoder;
+import com.bytefuture.easy.poster.format.PosterEncoder;
 import lombok.Getter;
 import lombok.Setter;
 
-import javax.imageio.ImageIO;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
-import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -57,14 +63,21 @@ public class EasyPoster {
     private final Config config = new Config();
 
     /**
+     * 画布配置
+     */
+    @Getter
+    private final PosterOptions options;
+
+    /**
      * EasyPoster构造方法
      *
      * @param posterWidth  宽
      * @param posterHeight 高
      */
     public EasyPoster(int posterWidth, int posterHeight) {
-        this.posterWidth = posterWidth;
-        this.posterHeight = posterHeight;
+        this(PosterOptions.builder()
+                .size(posterWidth, posterHeight)
+                .build());
     }
 
     /**
@@ -73,9 +86,24 @@ public class EasyPoster {
      * @param backgroundImg 背景图
      */
     public EasyPoster(BufferedImage backgroundImg) {
-        this.posterWidth = backgroundImg.getWidth();
-        this.posterHeight = backgroundImg.getHeight();
+        this(PosterOptions.builder()
+                .size(backgroundImg.getWidth(), backgroundImg.getHeight())
+                .build());
         addImageElement(backgroundImg);
+    }
+
+    /**
+     * EasyPoster构造方法
+     *
+     * @param options 画布配置
+     */
+    public EasyPoster(PosterOptions options) {
+        if (options == null) {
+            throw new PosterException("options can not be null");
+        }
+        this.options = options;
+        this.posterWidth = options.getWidth();
+        this.posterHeight = options.getHeight();
     }
 
     /**
@@ -83,6 +111,15 @@ public class EasyPoster {
      */
     public void addElement(IElement element) {
         renderedElements.add(element);
+    }
+
+    /**
+     * 获取已添加的元素
+     *
+     * @return 只读元素列表
+     */
+    public List<IElement> getElements() {
+        return Collections.unmodifiableList(renderedElements);
     }
 
     /**
@@ -192,20 +229,22 @@ public class EasyPoster {
     private BufferedImage render() throws Exception {
         BufferedImage baseImg = new BufferedImage(posterWidth, posterHeight, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = baseImg.createGraphics();
-        // 抗锯齿
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-        g.setColor(Color.white);
-        g.fillRect(0, 0, posterWidth, posterHeight);
+        try {
+            // 抗锯齿
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+            options.getBackground().paint(g, posterWidth, posterHeight);
 
-        // 创建PosterContext
-        PosterContext posterContext = buildPosterContext(g);
+            // 创建PosterContext
+            PosterContext posterContext = buildPosterContext(g);
 
-        // 循环绘制各元素
-        for (IElement element : renderedElements) {
-            element.render(posterContext, posterWidth, posterHeight);
+            // 循环绘制各元素
+            for (IElement element : renderedElements) {
+                element.render(posterContext, posterWidth, posterHeight);
+            }
+        } finally {
+            g.dispose();
         }
-        g.dispose();
         return baseImg;
     }
 
@@ -218,28 +257,50 @@ public class EasyPoster {
     }
 
     public void asFile(String format, String filePath) {
-        try {
-            BufferedImage image = this.render();
-            if (posterListener != null) {
-                image = posterListener.beforeOut(image);
-            }
-            ImageIO.write(image, format, new File(filePath));
+        OutputFormat outputFormat = OutputFormat.of(format);
+        try (OutputStream output = new FileOutputStream(filePath)) {
+            resolveEncoder(outputFormat).encode(renderImage(), options, output);
         } catch (Exception e) {
             throw new PosterException(e);
         }
     }
 
     public byte[] asBytes(String format) {
+        OutputFormat outputFormat = OutputFormat.of(format);
         try {
-            BufferedImage image = this.render();
-            if (posterListener != null) {
-                image = posterListener.beforeOut(image);
-            }
             ByteArrayOutputStream output = new ByteArrayOutputStream();
-            ImageIO.write(image, format, output);
+            resolveEncoder(outputFormat).encode(renderImage(), options, output);
             return output.toByteArray();
         } catch (Exception e) {
             throw new PosterException(e);
         }
+    }
+
+    /**
+     * 渲染为图片对象
+     *
+     * @return 渲染结果
+     */
+    public BufferedImage asImage() {
+        try {
+            return renderImage();
+        } catch (Exception e) {
+            throw new PosterException(e);
+        }
+    }
+
+    private BufferedImage renderImage() throws Exception {
+        BufferedImage image = this.render();
+        if (posterListener != null) {
+            image = posterListener.beforeOut(image);
+        }
+        return image;
+    }
+
+    private PosterEncoder resolveEncoder(OutputFormat format) {
+        if (format == OutputFormat.PDF) {
+            return new PdfPosterEncoder();
+        }
+        return new ImagePosterEncoder(format);
     }
 }

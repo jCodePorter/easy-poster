@@ -19,6 +19,7 @@ import java.util.Optional;
  * @author biaoy
  * @since 2025/03/21
  */
+@Getter
 public class LineElement extends AbstractElement<LineElement> implements IElement {
 
     /**

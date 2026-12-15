@@ -4,6 +4,7 @@ import com.bytefuture.easy.poster.element.AbstractDimensionElement;
 import com.bytefuture.easy.poster.geometry.Dimension;
 import com.bytefuture.easy.poster.geometry.Point;
 import com.bytefuture.easy.poster.model.PosterContext;
+import lombok.Getter;
 
 import java.awt.*;
 
@@ -13,6 +14,7 @@ import java.awt.*;
  * @author biaoy
  * @since 2025/03/18
  */
+@Getter
 public class FivePointedStarElement extends AbstractDimensionElement<FivePointedStarElement> {
 
     private int borderSize = 0;
@@ -36,15 +38,16 @@ public class FivePointedStarElement extends AbstractDimensionElement<FivePointed
     public Point doRender(PosterContext context, Dimension dimension, int posterWidth, int posterHeight) {
         // 绘制五角星。五角星分别有5个顶点，1个中心。绘制五个四边形，绘制方法：每个顶点（称为'A'点）连接不相邻的两个顶点（称为'B'点、'C'点）,五角星的正中心点（称为'D'点），'B'点、'C'点分别连接'D'点。
         int centerX = dimension.getPoint().getX() + width / 2;
+        int centerY = dimension.getPoint().getY() + height / 2;
         int radius = width / 2;
         // 顶点坐标（5个）point0:中心点正上方顶点，从point0右边开始数顶点依次为point1，point2，point3，point4
-        int[] point0 = new int[]{centerX, centerX - radius};
-        int[] point1 = new int[]{centerX + (int) (Math.sin(0.4 * Math.PI) * radius), centerX - (int) (Math.cos(0.4 * Math.PI) * radius)};
-        int[] point2 = new int[]{centerX + (int) (Math.sin(0.2 * Math.PI) * radius), centerX + (int) (Math.cos(0.2 * Math.PI) * radius)};
-        int[] point3 = new int[]{centerX - (int) (Math.sin(0.2 * Math.PI) * radius), centerX + (int) (Math.cos(0.2 * Math.PI) * radius)};
-        int[] point4 = new int[]{centerX - (int) (Math.sin(0.4 * Math.PI) * radius), centerX - (int) (Math.cos(0.4 * Math.PI) * radius)};
+        int[] point0 = new int[]{centerX, centerY - radius};
+        int[] point1 = new int[]{centerX + (int) (Math.sin(0.4 * Math.PI) * radius), centerY - (int) (Math.cos(0.4 * Math.PI) * radius)};
+        int[] point2 = new int[]{centerX + (int) (Math.sin(0.2 * Math.PI) * radius), centerY + (int) (Math.cos(0.2 * Math.PI) * radius)};
+        int[] point3 = new int[]{centerX - (int) (Math.sin(0.2 * Math.PI) * radius), centerY + (int) (Math.cos(0.2 * Math.PI) * radius)};
+        int[] point4 = new int[]{centerX - (int) (Math.sin(0.4 * Math.PI) * radius), centerY - (int) (Math.cos(0.4 * Math.PI) * radius)};
         // 中心坐标
-        int[] point5 = new int[]{centerX, centerX};
+        int[] point5 = new int[]{centerX, centerY};
 
         Graphics2D g = context.getGraphics();
         if (this.borderSize > 0) {

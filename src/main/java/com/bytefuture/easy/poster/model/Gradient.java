@@ -4,6 +4,7 @@ import com.bytefuture.easy.poster.exception.PosterException;
 import com.bytefuture.easy.poster.geometry.Point;
 import com.bytefuture.easy.poster.geometry.Dimension;
 import com.bytefuture.easy.poster.utils.HexUtils;
+import lombok.Getter;
 
 import java.awt.*;
 import java.util.Arrays;
@@ -14,6 +15,7 @@ import java.util.Arrays;
  * @author biaoy
  * @since 2025/03/24
  */
+@Getter
 public class Gradient {
 
     /**
@@ -91,6 +93,15 @@ public class Gradient {
 
         return new LinearGradientPaint(
                 new java.awt.Point(start.getX(), start.getY()), new java.awt.Point(end.getX(), end.getY()), getFractions(), colors, MultipleGradientPaint.CycleMethod.NO_CYCLE);
+    }
+
+    /**
+     * 获取显式设置的渐变色位置，未设置时返回 null
+     *
+     * @return 渐变色位置
+     */
+    public float[] getConfiguredFractions() {
+        return fractions;
     }
 
     private float[] getFractions() {

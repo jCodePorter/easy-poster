@@ -22,6 +22,7 @@ public class AbsolutePosition implements Position {
      * direction = Direction.TOP_RIGHT 时，point表示元素的右上角位置
      * 以此类推
      */
+    @Getter
     private final Direction direction;
 
     private AbsolutePosition(Point point, Direction direction) {

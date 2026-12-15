@@ -5,6 +5,7 @@ import com.bytefuture.easy.poster.geometry.Dimension;
 import com.bytefuture.easy.poster.geometry.Point;
 import com.bytefuture.easy.poster.model.LineStyle;
 import com.bytefuture.easy.poster.model.PosterContext;
+import lombok.Getter;
 
 import java.awt.*;
 import java.awt.geom.AffineTransform;
@@ -17,6 +18,7 @@ import java.util.Optional;
  * @author biaoy
  * @since 2025/03/17
  */
+@Getter
 public class CircleElement extends AbstractDimensionElement<CircleElement> {
 
     /**

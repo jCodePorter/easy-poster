@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "skills": {
+    "self-improving-agent": {
+      "source": "charon-fan/agent-playbook",
+      "sourceType": "github",
+      "computedHash": "f52b5577f09152ab9c2577f6fd6bd4d23ba87acc884dfc3e90a551949f0d90f1"
+    }
+  }
+}

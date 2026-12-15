@@ -4,6 +4,7 @@ import com.bytefuture.easy.poster.geometry.Dimension;
 import com.bytefuture.easy.poster.geometry.Point;
 import com.bytefuture.easy.poster.model.PosterContext;
 import com.bytefuture.easy.poster.utils.RotateUtils;
+import lombok.Getter;
 
 /**
  * 有明确宽高尺寸的元素
@@ -11,6 +12,7 @@ import com.bytefuture.easy.poster.utils.RotateUtils;
  * @author biaoy
  * @since 2025/03/17
  */
+@Getter
 public abstract class AbstractDimensionElement<T extends AbstractDimensionElement>
         extends AbstractRepeatableElement<T> implements IElement {
 

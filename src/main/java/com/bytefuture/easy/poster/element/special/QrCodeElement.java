@@ -6,6 +6,7 @@ import com.bytefuture.easy.poster.geometry.Dimension;
 import com.bytefuture.easy.poster.model.PosterContext;
 import com.bytefuture.easy.poster.utils.QrCodeUtil;
 import com.google.zxing.common.BitMatrix;
+import lombok.Getter;
 
 import java.awt.image.BufferedImage;
 
@@ -15,6 +16,7 @@ import java.awt.image.BufferedImage;
  * @author biaoy
  * @since 2025/05/07
  */
+@Getter
 public class QrCodeElement extends AbstractDimensionElement<QrCodeElement> {
 
     private final String content;

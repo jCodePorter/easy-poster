@@ -5,6 +5,7 @@ import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.awt.image.ConvolveOp;
 import java.awt.image.Kernel;
+import lombok.Getter;
 
 /**
  * 阴影
@@ -12,6 +13,7 @@ import java.awt.image.Kernel;
  * @author biaoy
  * @since 2026/06/02
  */
+@Getter
 public class Shadow {
 
     private final Color color;

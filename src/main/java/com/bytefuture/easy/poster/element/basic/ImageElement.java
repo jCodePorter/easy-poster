@@ -32,6 +32,11 @@ public class ImageElement extends AbstractDimensionElement<ImageElement> impleme
     private BufferedImage image;
 
     /**
+     * 图片来源，由地址或文件构造时记录，供模板导出使用
+     */
+    private String source;
+
+    /**
      * 裁剪形状
      */
     private ClipShape clipShape;
@@ -71,12 +76,25 @@ public class ImageElement extends AbstractDimensionElement<ImageElement> impleme
      */
     public ImageElement(String httpUrl) {
         this.image = ImageUtils.loadUrl(httpUrl);
+        this.source = httpUrl;
         handleDimension();
     }
 
     public ImageElement(File file) {
         this.image = ImageUtils.loadFile(file);
+        this.source = file.getPath();
         handleDimension();
+    }
+
+    /**
+     * 设置图片来源
+     *
+     * @param source 图片地址
+     * @return 当前图片元素
+     */
+    public ImageElement setSource(String source) {
+        this.source = source;
+        return this;
     }
 
     private void handleDimension() {

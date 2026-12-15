@@ -5,6 +5,7 @@ import com.bytefuture.easy.poster.element.IElement;
 import com.bytefuture.easy.poster.geometry.Dimension;
 import com.bytefuture.easy.poster.geometry.Point;
 import com.bytefuture.easy.poster.model.PosterContext;
+import lombok.Getter;
 
 import java.awt.*;
 
@@ -14,6 +15,7 @@ import java.awt.*;
  * @author biaoy
  * @since 2025/03/29
  */
+@Getter
 public class RegularPolygonElement extends AbstractDimensionElement<RegularPolygonElement> implements IElement {
 
     /**

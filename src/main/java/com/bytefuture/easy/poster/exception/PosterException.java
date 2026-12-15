@@ -12,6 +12,10 @@ public class PosterException extends RuntimeException {
         super(message);
     }
 
+    public PosterException(String message, Throwable cause) {
+        super(message, cause);
+    }
+
     public PosterException(Throwable cause) {
         super(cause);
     }
