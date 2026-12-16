@@ -42,6 +42,9 @@ public class ElementRegistry {
         registry.register(new FunnelChartCodec());
         registry.register(new ComposeCodec());
         registry.register(new RepeatCodec());
+        registry.register(new ContainerCodec());
+        registry.register(new FlexCodec());
+        registry.register(new GridCodec());
         return registry;
     }
 

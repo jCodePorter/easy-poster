@@ -2,6 +2,7 @@ package com.bytefuture.easy.poster.template;
 
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.Getter;
 import lombok.Setter;
@@ -30,6 +31,11 @@ public class ElementNode {
      * 元素标识，可选
      */
     private String id;
+
+    /**
+     * 绘制层级，可选
+     */
+    private Integer zIndex;
 
     /**
      * 定位，支持字符串或对象
@@ -66,6 +72,26 @@ public class ElementNode {
      */
     @ToString.Exclude
     private final Map<String, Object> properties = new LinkedHashMap<>();
+
+    /**
+     * 获取绘制层级
+     *
+     * @return 绘制层级
+     */
+    @JsonProperty("zIndex")
+    public Integer getZIndex() {
+        return zIndex;
+    }
+
+    /**
+     * 设置绘制层级
+     *
+     * @param zIndex 绘制层级
+     */
+    @JsonProperty("zIndex")
+    public void setZIndex(Integer zIndex) {
+        this.zIndex = zIndex;
+    }
 
     /**
      * 收集未知字段作为元素专属属性

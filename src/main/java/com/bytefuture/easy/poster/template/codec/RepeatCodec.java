@@ -48,6 +48,13 @@ public class RepeatCodec implements ElementCodec {
             throw new TemplateException(elementPath + ".type", "element type can not be repeated: " + childNode.getType());
         }
         RepeatElement repeat = new RepeatElement((AbstractRepeatableElement<?>) element);
+        // RepeatElement 独立于 AbstractElement，需要单独回填通用标识与绘制层级
+        if (node.getId() != null) {
+            repeat.setId(node.getId());
+        }
+        if (node.getZIndex() != null) {
+            repeat.setZIndex(node.getZIndex());
+        }
 
         ChartSupport.ifPresentInt(node, "xInterval", path, repeat::setXInterval);
         ChartSupport.ifPresentInt(node, "yInterval", path, repeat::setYInterval);

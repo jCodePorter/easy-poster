@@ -3,6 +3,7 @@ package com.bytefuture.easy.poster.template.codec;
 import com.bytefuture.easy.poster.element.AbstractElement;
 import com.bytefuture.easy.poster.exception.TemplateException;
 import com.bytefuture.easy.poster.geometry.Margin;
+import com.bytefuture.easy.poster.model.CornerRadius;
 import com.bytefuture.easy.poster.model.Gradient;
 import com.bytefuture.easy.poster.model.GradientDirection;
 import com.bytefuture.easy.poster.model.GradientType;
@@ -44,7 +45,7 @@ public final class ElementSupport {
      * 通用元素字段
      */
     private static final Set<String> COMMON_KEYS = new HashSet<>(Arrays.asList(
-            "type", "id", "position", "alpha", "rotate", "color", "gradient", "shadow"));
+            "type", "id", "zIndex", "position", "alpha", "rotate", "color", "gradient", "shadow"));
 
     private ElementSupport() {
     }
@@ -468,6 +469,12 @@ public final class ElementSupport {
      */
     public static void applyCommon(AbstractElement<?> element, ElementNode node, DecodeContext context) {
         String path = context.getPath();
+        if (node.getId() != null) {
+            element.setId(node.getId());
+        }
+        if (node.getZIndex() != null) {
+            element.setZIndex(node.getZIndex());
+        }
         if (node.getColor() != null) {
             element.setColor(ColorParser.parse(node.getColor(), path + ".color"));
         }
@@ -537,6 +544,40 @@ public final class ElementSupport {
             throw new TemplateException(path, "element must be an object");
         }
         return OBJECT_MAPPER.convertValue(value, ElementNode.class);
+    }
+
+    /**
+     * 解析圆角字段，支持数字与四角对象
+     *
+     * @param value 圆角字段
+     * @param path  字段路径
+     * @return 圆角
+     */
+    public static CornerRadius parseCornerRadius(Object value, String path) {
+        if (value instanceof Number) {
+            // 数字表示四角统一圆角
+            return CornerRadius.of(((Number) value).intValue());
+        }
+        if (value instanceof Map) {
+            // 对象按四角分别解析，未提供的角默认取 0
+            @SuppressWarnings("unchecked")
+            Map<String, Object> radius = (Map<String, Object>) value;
+            return CornerRadius.of(marginInt(radius, "topLeft", path), marginInt(radius, "topRight", path),
+                    marginInt(radius, "bottomRight", path), marginInt(radius, "bottomLeft", path));
+        }
+        throw new TemplateException(path, "cornerRadius must be a number or object");
+    }
+
+    private static int marginInt(Map<String, Object> map, String key, String path) {
+        Object value = map.get(key);
+        if (value == null) {
+            // 未提供的圆角默认取 0
+            return 0;
+        }
+        if (!(value instanceof Number)) {
+            throw new TemplateException(path + "." + key, "field must be a number");
+        }
+        return ((Number) value).intValue();
     }
 
     /**

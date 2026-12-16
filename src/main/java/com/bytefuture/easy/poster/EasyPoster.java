@@ -1,6 +1,8 @@
 package com.bytefuture.easy.poster;
 
+import com.bytefuture.easy.poster.element.AbstractElement;
 import com.bytefuture.easy.poster.element.IElement;
+import com.bytefuture.easy.poster.element.advance.RepeatElement;
 import com.bytefuture.easy.poster.element.basic.*;
 import com.bytefuture.easy.poster.element.chart.BarChartElement;
 import com.bytefuture.easy.poster.element.chart.FunnelChartElement;
@@ -26,7 +28,10 @@ import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * 画布
@@ -110,6 +115,11 @@ public class EasyPoster {
      * 添加元素
      */
     public void addElement(IElement element) {
+        if (element == null) {
+            throw new PosterException("element can not be null");
+        }
+        // 已设置 id 的元素在画布内必须唯一，未设置 id 的元素不受限制
+        ensureUniqueId(element.getId(), -1);
         renderedElements.add(element);
     }
 
@@ -120,6 +130,123 @@ public class EasyPoster {
      */
     public List<IElement> getElements() {
         return Collections.unmodifiableList(renderedElements);
+    }
+
+    /**
+     * 按 id 获取元素
+     *
+     * @param id 元素标识
+     * @return 匹配的元素，不存在时返回 null
+     */
+    public IElement getElement(String id) {
+        int index = indexOfElement(id);
+        return index < 0 ? null : renderedElements.get(index);
+    }
+
+    /**
+     * 按条件查找元素
+     *
+     * @param predicate 匹配条件
+     * @return 不可变结果快照列表，保持插入顺序
+     */
+    public List<IElement> findElements(Predicate<IElement> predicate) {
+        if (predicate == null) {
+            throw new PosterException("element predicate can not be null");
+        }
+        List<IElement> result = new ArrayList<>();
+        for (IElement element : renderedElements) {
+            if (predicate.test(element)) {
+                result.add(element);
+            }
+        }
+        return Collections.unmodifiableList(result);
+    }
+
+    /**
+     * 按 id 移除元素
+     *
+     * @param id 元素标识
+     * @return 被移除的元素，不存在时返回 null
+     */
+    public IElement removeElement(String id) {
+        int index = indexOfElement(id);
+        if (index < 0) {
+            return null;
+        }
+        return renderedElements.remove(index);
+    }
+
+    /**
+     * 按引用移除元素
+     *
+     * @param element 待移除元素
+     * @return 移除成功返回 true
+     */
+    public boolean removeElement(IElement element) {
+        if (element == null) {
+            return false;
+        }
+        for (int i = 0; i < renderedElements.size(); i++) {
+            if (renderedElements.get(i) == element) {
+                renderedElements.remove(i);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 按 id 更新元素
+     *
+     * @param id      元素标识
+     * @param updater 更新操作
+     * @return 找到元素并执行更新时返回 true
+     */
+    public boolean updateElement(String id, Consumer<IElement> updater) {
+        if (updater == null) {
+            throw new PosterException("element updater can not be null");
+        }
+        int index = indexOfElement(id);
+        if (index < 0) {
+            return false;
+        }
+        IElement target = renderedElements.get(index);
+        updater.accept(target);
+        // 更新回调可能修改 id，需排除自身下标重新校验唯一性
+        ensureUniqueId(target.getId(), index);
+        return true;
+    }
+
+    /**
+     * 按 id 替换元素，保持原位置顺序
+     *
+     * @param id          元素标识
+     * @param replacement 替换元素
+     * @return 被替换的原元素，未找到时返回 null
+     */
+    public IElement replaceElement(String id, IElement replacement) {
+        if (replacement == null) {
+            throw new PosterException("replacement element can not be null");
+        }
+        int index = indexOfElement(id);
+        if (index < 0) {
+            return null;
+        }
+        IElement previous = renderedElements.get(index);
+        if (replacement.getId() == null && previous.getId() != null) {
+            // 替换元素未指定 id 时继承原标识，保证按 id 引用关系不断裂
+            assignId(replacement, previous.getId());
+        }
+        ensureUniqueId(replacement.getId(), index);
+        renderedElements.set(index, replacement);
+        return previous;
+    }
+
+    /**
+     * 清空全部元素
+     */
+    public void clearElements() {
+        renderedElements.clear();
     }
 
     /**
@@ -239,7 +366,7 @@ public class EasyPoster {
             PosterContext posterContext = buildPosterContext(g);
 
             // 循环绘制各元素
-            for (IElement element : renderedElements) {
+            for (IElement element : elementsInRenderOrder()) {
                 element.render(posterContext, posterWidth, posterHeight);
             }
         } finally {
@@ -254,6 +381,77 @@ public class EasyPoster {
         posterContext.setEasyPoster(this);
         posterContext.setGraphics(g);
         return posterContext;
+    }
+
+    /**
+     * 按 zIndex 稳定排序获取渲染顺序快照
+     *
+     * @return 渲染顺序元素列表
+     */
+    private List<IElement> elementsInRenderOrder() {
+        List<IElement> ordered = new ArrayList<>(renderedElements);
+        // 拷贝后按 zIndex 稳定排序，不改变原始插入顺序
+        ordered.sort(Comparator.comparingInt(IElement::getZIndex));
+        return ordered;
+    }
+
+    /**
+     * 查找非空 id 对应的元素下标
+     *
+     * @param id 元素标识
+     * @return 元素下标，未找到返回 -1
+     */
+    private int indexOfElement(String id) {
+        if (id == null) {
+            return -1;
+        }
+        for (int i = 0; i < renderedElements.size(); i++) {
+            IElement element = renderedElements.get(i);
+            if (element != null && id.equals(element.getId())) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * 校验元素 id 在集合中唯一
+     *
+     * @param id           待校验元素标识
+     * @param excludeIndex 排除的元素下标
+     */
+    private void ensureUniqueId(String id, int excludeIndex) {
+        if (id == null) {
+            return;
+        }
+        for (int i = 0; i < renderedElements.size(); i++) {
+            // 排除自身下标，允许更新或替换时保留原 id
+            if (i == excludeIndex) {
+                continue;
+            }
+            IElement existing = renderedElements.get(i);
+            if (existing != null && id.equals(existing.getId())) {
+                throw new PosterException("duplicate element id: " + id);
+            }
+        }
+    }
+
+    /**
+     * 为替换元素继承原元素标识
+     *
+     * @param element 目标元素
+     * @param id      需要继承的标识
+     */
+    private void assignId(IElement element, String id) {
+        if (element instanceof AbstractElement) {
+            ((AbstractElement<?>) element).setId(id);
+        } else if (element instanceof RepeatElement) {
+            // RepeatElement 独立实现 IElement，需单独回填标识
+            ((RepeatElement) element).setId(id);
+        } else {
+            throw new PosterException("element id can not be inherited: "
+                    + element.getClass().getSimpleName());
+        }
     }
 
     public void asFile(String format, String filePath) {

@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "width": 600,
+  "height": 400,
+  "background": { "type": "solid", "color": "#F5F7FA" },
+  "elements": [
+    {
+      "type": "flex",
+      "id": "card",
+      "zIndex": 1,
+      "position": { "mode": "absolute", "x": 40, "y": 40 },
+      "width": 520,
+      "height": 320,
+      "padding": 20,
+      "color": "#FFFFFF",
+      "border": { "size": 2, "color": "#E5E7EB" },
+      "cornerRadius": 16,
+      "direction": "COLUMN",
+      "gap": 12,
+      "justify": "SPACE_BETWEEN",
+      "align": "CENTER",
+      "children": [
+        {
+          "type": "text",
+          "id": "title",
+          "text": "${title}",
+          "fontSize": 32,
+          "color": "#1F2D3D"
+        },
+        {
+          "type": "container",
+          "width": 460,
+          "height": 120,
+          "padding": 12,
+          "color": "#EEF4FF",
+          "cornerRadius": 12,
+          "children": [
+            {
+              "type": "rectangle",
+              "width": 120,
+              "height": 60,
+              "color": "#4E7DF0",
+              "position": { "mode": "absolute", "x": 12, "y": 18 }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

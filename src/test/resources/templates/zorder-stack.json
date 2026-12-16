@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "width": 420,
+  "height": 300,
+  "background": { "type": "solid", "color": "#FFFFFF" },
+  "elements": [
+    {
+      "type": "rectangle",
+      "id": "top",
+      "zIndex": 3,
+      "position": { "mode": "absolute", "x": 80, "y": 50 },
+      "width": 180,
+      "height": 140,
+      "color": "#FF6B6B"
+    },
+    {
+      "type": "rectangle",
+      "id": "middle",
+      "zIndex": 2,
+      "position": { "mode": "absolute", "x": 140, "y": 90 },
+      "width": 180,
+      "height": 140,
+      "color": "#4ECDC4"
+    },
+    {
+      "type": "rectangle",
+      "id": "bottom",
+      "zIndex": 1,
+      "position": { "mode": "absolute", "x": 200, "y": 130 },
+      "width": 180,
+      "height": 140,
+      "color": "#4E7DF0"
+    }
+  ]
+}

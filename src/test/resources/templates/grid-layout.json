@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "width": 600,
+  "height": 360,
+  "background": { "type": "solid", "color": "#FFFFFF" },
+  "elements": [
+    {
+      "type": "grid",
+      "id": "grid",
+      "position": { "mode": "absolute", "x": 30, "y": 30 },
+      "width": 540,
+      "height": 300,
+      "padding": 16,
+      "color": "#F5F7FA",
+      "border": { "size": 2, "color": "#CCCCCC" },
+      "columns": 3,
+      "gap": 12,
+      "horizontalAlign": "CENTER",
+      "verticalAlign": "CENTER",
+      "children": [
+        { "type": "rectangle", "width": 60, "height": 50, "color": "#FF6B6B" },
+        { "type": "rectangle", "width": 60, "height": 50, "color": "#4ECDC4" },
+        { "type": "rectangle", "width": 60, "height": 50, "color": "#FFC542" },
+        { "type": "rectangle", "width": 60, "height": 50, "color": "#4E7DF0" },
+        { "type": "rectangle", "width": 60, "height": 50, "color": "#9B59B6" },
+        { "type": "rectangle", "width": 60, "height": 50, "color": "#2ECC71" }
+      ]
+    }
+  ]
+}

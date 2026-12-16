@@ -6,6 +6,8 @@ import com.bytefuture.easy.poster.exception.PosterException;
 import com.bytefuture.easy.poster.geometry.*;
 import com.bytefuture.easy.poster.geometry.Dimension;
 import com.bytefuture.easy.poster.geometry.Point;
+import com.bytefuture.easy.poster.layout.LayoutConstraints;
+import com.bytefuture.easy.poster.layout.LayoutContext;
 import com.bytefuture.easy.poster.model.Gradient;
 import com.bytefuture.easy.poster.model.PosterContext;
 import com.bytefuture.easy.poster.model.RelativeDirection;
@@ -54,6 +56,16 @@ public abstract class AbstractElement<T extends AbstractElement> implements IEle
      */
     protected Color color = Color.BLACK;
 
+    /**
+     * 元素标识
+     */
+    protected String id;
+
+    /**
+     * 绘制层级
+     */
+    protected int zIndex = 0;
+
     public T setColor(final Color color) {
         this.color = color;
         return (T) this;
@@ -74,6 +86,28 @@ public abstract class AbstractElement<T extends AbstractElement> implements IEle
             throw new PosterException("alpha must be between 0 and 1");
         }
         this.alpha = alpha;
+        return (T) this;
+    }
+
+    /**
+     * 设置元素标识
+     *
+     * @param id 元素标识
+     * @return 当前元素
+     */
+    public T setId(String id) {
+        this.id = id;
+        return (T) this;
+    }
+
+    /**
+     * 设置绘制层级
+     *
+     * @param zIndex 绘制层级
+     * @return 当前元素
+     */
+    public T setZIndex(int zIndex) {
+        this.zIndex = zIndex;
         return (T) this;
     }
 
@@ -170,6 +204,34 @@ public abstract class AbstractElement<T extends AbstractElement> implements IEle
      * 计算元素尺寸
      */
     public abstract Dimension calculateDimension(PosterContext context, int posterWidth, int posterHeight);
+
+    /**
+     * 在当前布局约束下测量元素局部尺寸，不修改元素 position
+     *
+     * @param context 布局上下文
+     * @return 局部尺寸，point 固定为 (0, 0)
+     */
+    public Dimension measure(LayoutContext context) {
+        if (context == null) {
+            throw new PosterException("layout context can not be null");
+        }
+        LayoutConstraints constraints = context.getConstraints();
+        Dimension original = calculateDimension(context.getPosterContext(),
+                constraints.getMaxWidth(), constraints.getMaxHeight());
+        // 测量结果只保留尺寸与绘制偏移，坐标统一归零，实际位置交由父容器解析
+        Dimension result = Dimension.builder()
+                .width(original.getWidth())
+                .height(original.getHeight())
+                .xOffset(original.getXOffset())
+                .yOffset(original.getYOffset())
+                .point(Point.of(0, 0))
+                .build();
+        if (original.getRotateWidth() != 0 || original.getRotateHeight() != 0) {
+            result.setRotateWidth(original.getRotateWidth());
+            result.setRotateHeight(original.getRotateHeight());
+        }
+        return result;
+    }
 
     /**
      * 执行渲染

@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "width": 600,
+  "height": 320,
+  "background": { "type": "solid", "color": "#FFFFFF" },
+  "elements": [
+    {
+      "type": "flex",
+      "id": "outer",
+      "position": { "mode": "absolute", "x": 20, "y": 20 },
+      "width": 560,
+      "height": 280,
+      "padding": 16,
+      "color": "#F5F7FA",
+      "gap": 16,
+      "justify": "SPACE_BETWEEN",
+      "align": "CENTER",
+      "children": [
+        {
+          "type": "flex",
+          "id": "left",
+          "width": 250,
+          "height": 240,
+          "padding": 12,
+          "color": "#EEF4FF",
+          "cornerRadius": 12,
+          "direction": "COLUMN",
+          "gap": 10,
+          "align": "CENTER",
+          "justify": "CENTER",
+          "children": [
+            { "type": "rectangle", "width": 120, "height": 60, "color": "#FF6B6B" },
+            { "type": "text", "text": "左侧列", "fontSize": 22, "color": "#1F2D3D" },
+            { "type": "rectangle", "width": 80, "height": 40, "color": "#4ECDC4" }
+          ]
+        },
+        {
+          "type": "flex",
+          "id": "right",
+          "width": 250,
+          "height": 240,
+          "padding": 12,
+          "color": "#FFF3E0",
+          "cornerRadius": 12,
+          "direction": "COLUMN",
+          "gap": 10,
+          "align": "CENTER",
+          "justify": "CENTER",
+          "children": [
+            { "type": "rectangle", "width": 120, "height": 60, "color": "#FFC542" },
+            { "type": "text", "text": "右侧列", "fontSize": 22, "color": "#1F2D3D" },
+            { "type": "rectangle", "width": 80, "height": 40, "color": "#9B59B6" }
+          ]
+        }
+      ]
+    }
+  ]
+}

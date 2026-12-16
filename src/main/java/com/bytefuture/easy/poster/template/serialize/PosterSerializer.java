@@ -10,6 +10,9 @@ import com.bytefuture.easy.poster.element.basic.RectangleElement;
 import com.bytefuture.easy.poster.element.basic.TextElement;
 import com.bytefuture.easy.poster.element.basic.text.style.BaseTextStyle;
 import com.bytefuture.easy.poster.element.basic.text.style.TextBlockStyle;
+import com.bytefuture.easy.poster.element.advance.ContainerElement;
+import com.bytefuture.easy.poster.element.advance.FlexContainer;
+import com.bytefuture.easy.poster.element.advance.GridContainer;
 import com.bytefuture.easy.poster.element.special.FivePointedStarElement;
 import com.bytefuture.easy.poster.element.special.QrCodeElement;
 import com.bytefuture.easy.poster.element.special.RegularPolygonElement;
@@ -21,8 +24,11 @@ import com.bytefuture.easy.poster.geometry.Position;
 import com.bytefuture.easy.poster.geometry.RelativePosition;
 import com.bytefuture.easy.poster.model.ClipShape;
 import com.bytefuture.easy.poster.model.CornerRadius;
+import com.bytefuture.easy.poster.model.FlexDirection;
 import com.bytefuture.easy.poster.model.Gradient;
 import com.bytefuture.easy.poster.model.GradientType;
+import com.bytefuture.easy.poster.model.ItemAlign;
+import com.bytefuture.easy.poster.model.JustifyContent;
 import com.bytefuture.easy.poster.model.Shadow;
 import com.bytefuture.easy.poster.model.TextSpan;
 import com.bytefuture.easy.poster.options.Background;
@@ -148,6 +154,18 @@ public final class PosterSerializer {
         } else if (element instanceof RegularPolygonElement) {
             node.setType("regularPolygon");
             encodeRegularPolygon((RegularPolygonElement) element, node);
+        } else if (element instanceof FlexContainer) {
+            // Flex/Grid 继承自 ContainerElement，必须先于通用容器判断
+            node.setType("flex");
+            encodeContainer((FlexContainer) element, node);
+            encodeFlex((FlexContainer) element, node);
+        } else if (element instanceof GridContainer) {
+            node.setType("grid");
+            encodeContainer((GridContainer) element, node);
+            encodeGrid((GridContainer) element, node);
+        } else if (element instanceof ContainerElement) {
+            node.setType("container");
+            encodeContainer((ContainerElement<?>) element, node);
         } else {
             throw new PosterException("element type is not supported for export: "
                     + element.getClass().getSimpleName());
@@ -322,7 +340,93 @@ public final class PosterSerializer {
         node.getProperties().put("edges", element.getEdges());
     }
 
+    private static void encodeContainer(ContainerElement<?> element, ElementNode node) {
+        node.getProperties().put("width", element.getWidth());
+        node.getProperties().put("height", element.getHeight());
+        Margin padding = element.getPadding();
+        // 全为 0 的 padding 不输出，保持导出模板精简
+        if (padding != null && (padding.getMarginLeft() != 0 || padding.getMarginTop() != 0
+                || padding.getMarginRight() != 0 || padding.getMarginBottom() != 0)) {
+            node.getProperties().put("padding", toMarginValue(padding));
+        }
+        CornerRadius cornerRadius = element.getCornerRadius();
+        if (cornerRadius != null) {
+            node.getProperties().put("cornerRadius", toCornerRadius(cornerRadius));
+        }
+        Map<String, Object> border = encodeBorder(element.getBorderSize(), element.getBorderColor(),
+                element.getBorderStyle() == null ? null : element.getBorderStyle().name());
+        putIfNotNull(node, "border", border);
+        if (element.isClipContent()) {
+            node.getProperties().put("clip", true);
+        }
+        List<ElementNode> children = new ArrayList<>();
+        for (AbstractElement<?> child : element.getChildren()) {
+            children.add(encodeElement(child));
+        }
+        if (!children.isEmpty()) {
+            node.getProperties().put("children", children);
+        }
+    }
+
+    private static void encodeFlex(FlexContainer element, ElementNode node) {
+        // 仅输出与默认值不同的字段，减少模板冗余
+        if (element.getDirection() != null && element.getDirection() != FlexDirection.ROW) {
+            node.getProperties().put("direction", element.getDirection().name());
+        }
+        if (element.getGap() > 0) {
+            node.getProperties().put("gap", element.getGap());
+        }
+        if (element.getJustifyContent() != null && element.getJustifyContent() != JustifyContent.START) {
+            node.getProperties().put("justify", element.getJustifyContent().name());
+        }
+        if (element.getAlignItems() != null && element.getAlignItems() != ItemAlign.START) {
+            node.getProperties().put("align", element.getAlignItems().name());
+        }
+        if (element.isWrap()) {
+            node.getProperties().put("wrap", true);
+        }
+    }
+
+    private static void encodeGrid(GridContainer element, ElementNode node) {
+        // 仅输出与默认值不同的字段，减少模板冗余
+        putIfNotNull(node, "columns", element.getColumns());
+        putIfNotNull(node, "rows", element.getRows());
+        putIfNotNull(node, "cellWidth", element.getCellWidth());
+        putIfNotNull(node, "cellHeight", element.getCellHeight());
+        if (element.getGap() > 0) {
+            node.getProperties().put("gap", element.getGap());
+        }
+        if (element.getHorizontalAlign() != null && element.getHorizontalAlign() != ItemAlign.START) {
+            node.getProperties().put("horizontalAlign", element.getHorizontalAlign().name());
+        }
+        if (element.getVerticalAlign() != null && element.getVerticalAlign() != ItemAlign.START) {
+            node.getProperties().put("verticalAlign", element.getVerticalAlign().name());
+        }
+    }
+
+    private static Object toMarginValue(Margin margin) {
+        // 四边相等时压缩为单个数字，否则按对象输出
+        if (margin.getMarginLeft() == margin.getMarginTop()
+                && margin.getMarginLeft() == margin.getMarginRight()
+                && margin.getMarginLeft() == margin.getMarginBottom()) {
+            return margin.getMarginLeft();
+        }
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("left", margin.getMarginLeft());
+        map.put("top", margin.getMarginTop());
+        map.put("right", margin.getMarginRight());
+        map.put("bottom", margin.getMarginBottom());
+        return map;
+    }
+
     private static void encodeCommon(AbstractElement<?> element, ElementNode node) {
+        // 未设置 id 或使用默认 zIndex 时不输出
+        if (element.getId() != null) {
+            node.setId(element.getId());
+        }
+        if (element.getZIndex() != 0) {
+            node.setZIndex(element.getZIndex());
+        }
         if (element.getPosition() != null) {
             node.setPosition(toPositionNode(element.getPosition()));
         }

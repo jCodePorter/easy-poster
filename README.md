@@ -140,7 +140,70 @@ byte[] pdf = poster.asBytes("pdf");
 String json = PosterSerializer.toJson(poster);
 ```
 
-模板类型包括文本、图片、矩形、圆形、线段、二维码、五角星、正多边形、四种图表，以及 `compose` 组合与 `repeat` 平铺。导出当前支持基础元素，图表与嵌套元素将在后续版本补齐。
+模板类型包括文本、图片、矩形、圆形、线段、二维码、五角星、正多边形、四种图表、`container`/`flex`/`grid` 容器，以及 `compose` 组合与 `repeat` 平铺。导出当前支持基础元素与 `container`/`flex`/`grid`（含递归 `children`），图表、`compose`、`repeat` 将在后续版本补齐。
+
+## 2.4 布局容器
+
+0.4.0 起支持 `ContainerElement`、`FlexContainer`、`GridContainer` 三种布局容器。容器以内容区左上角为局部坐标原点，支持 padding、背景/渐变、边框、圆角、裁剪、阴影、透明度和旋转，并可按 `zIndex` 稳定控制子元素绘制层级。
+
+```java
+// 通用容器
+ContainerElement<?> container = ContainerElement.of(300, 160)
+        .setPadding(Margin.of(16))
+        .setColor(Color.decode("#F5F7FA"))
+        .setBorderSize(2)
+        .setBorderColor(Color.decode("#E5E7EB"))
+        .setCornerRadius(CornerRadius.of(12))
+        .setClipContent(true)
+        .addChild(new RectangleElement(120, 60).setColor(Color.decode("#4E7DF0")));
+poster.addElement(container);
+
+// Flex 弹性布局
+FlexContainer card = FlexContainer.of(670, 460)
+        .setPadding(Margin.of(24))
+        .setDirection(FlexDirection.COLUMN)
+        .setGap(16)
+        .setJustifyContent(JustifyContent.SPACE_BETWEEN)
+        .setAlignItems(ItemAlign.CENTER)
+        .setWrap(true);
+card.addChild(poster.addTextElement("年度报告").setFontSize(32));
+poster.addElement(card);
+
+// Grid 网格布局
+GridContainer grid = GridContainer.of(360, 180)
+        .setColumns(3)
+        .setGap(12)
+        .setHorizontalAlign(ItemAlign.CENTER)
+        .setVerticalAlign(ItemAlign.CENTER);
+grid.addChild(new RectangleElement(60, 40).setColor(Color.decode("#FF6B6B")));
+poster.addElement(grid);
+```
+
+- `FlexContainer` 支持 `ROW`/`COLUMN`、`gap`、`JustifyContent` 全部取值、`ItemAlign` 与 `wrap`；`LocalAbsolutePosition` 子元素不占用流位置，按内容区局部绝对坐标叠加；
+- `GridContainer` 支持 `columns`/`rows` 行列模式或成对的 `cellWidth`/`cellHeight` 固定单元格模式，两种模式互斥，支持 `gap` 与单元格水平/垂直对齐；
+- 模板中对应 `container`、`flex`、`grid` 类型，字段详见 [docs/template-schema.md](docs/template-schema.md)。
+
+## 2.5 元素管理与绘制层级
+
+0.4.0 起每个元素支持唯一 `id` 与 `zIndex`，画布提供增删改查 API；`zIndex` 越大越靠上，同值保持添加顺序，且渲染排序不改变 `getElements()` 的插入顺序。
+
+```java
+poster.addRectangleElement(220, 160)
+        .setColor(Color.decode("#FF6B6B"))
+        .setPosition(AbsolutePosition.of(Point.of(120, 100)))
+        .setId("rect-high")
+        .setZIndex(5);
+
+IElement found = poster.getElement("rect-high");
+List<IElement> cards = poster.findElements(e -> e.getId() != null && e.getId().startsWith("card"));
+poster.updateElement("rect-high", e -> ((AbstractElement<?>) e).setAlpha(0.8f));
+poster.replaceElement("rect-high", new RectangleElement(200, 140).setId("rect-high"));
+poster.removeElement("rect-high");
+poster.clearElements();
+```
+
+- `id` 在同一画布内唯一，重复添加或改名为已有 id 会抛出 `PosterException`；
+- `replaceElement(id, replacement)` 保留原槽位并继承原元素 `id`。
 
 # 3. 迭代计划
 
@@ -165,6 +228,21 @@ String json = PosterSerializer.toJson(poster);
 以及支持更多的基础元素
 
 ## 3.2 更新记录
+
+### 0.4.0
+
+- 布局容器
+  - 新增通用容器 `ContainerElement`：padding、背景/渐变、边框、圆角、裁剪、阴影、alpha/rotate 离屏合成
+  - 新增 `FlexContainer`：主轴/交叉轴布局、gap、justify、align、wrap
+  - 新增 `GridContainer`：行列模式与固定单元格模式、gap、单元格对齐
+  - 新增布局测量模型 `LayoutConstraints` / `LayoutContext` / `LayoutBox`，容器布局不修改子元素 `position`
+- 元素管理
+  - 元素支持 `id` 与 `zIndex`，新增 `getElement` / `findElements` / `removeElement` / `updateElement` / `replaceElement` / `clearElements`
+  - 渲染按 `zIndex` 稳定排序，同值保持添加顺序，不改变元素列表顺序
+- 模板扩展
+  - 模板支持 `container` / `flex` / `grid` 类型与 `zIndex` 字段，支持递归 `children`
+  - `PosterSerializer` 支持导出 `container` / `flex` / `grid`（含 `children`、`id`、`zIndex`）
+- 升级说明见 [upgrade/v0.4.0.md](upgrade/v0.4.0.md)
 
 ### 0.3.0
 

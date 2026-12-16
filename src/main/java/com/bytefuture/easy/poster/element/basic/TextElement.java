@@ -11,6 +11,8 @@ import com.bytefuture.easy.poster.geometry.AbsolutePosition;
 import com.bytefuture.easy.poster.geometry.Dimension;
 import com.bytefuture.easy.poster.geometry.Direction;
 import com.bytefuture.easy.poster.geometry.Point;
+import com.bytefuture.easy.poster.layout.LayoutConstraints;
+import com.bytefuture.easy.poster.layout.LayoutContext;
 import com.bytefuture.easy.poster.model.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -123,6 +125,33 @@ public class TextElement extends AbstractRepeatableElement<TextElement> {
             return ((TextLayoutResult) layout).toDimension(rotate);
         }
         return ((VerticalTextLayoutResult) layout).toDimension(rotate);
+    }
+
+    @Override
+    public Dimension measure(LayoutContext context) {
+        LayoutConstraints constraints = context.getConstraints();
+        // 按约束宽高测量布局，并缓存结果供本次渲染复用
+        Object layout = pipeline.measureLayout(this, context.getPosterContext(),
+                constraints.getMaxWidth(), constraints.getMaxHeight());
+        this.lastLayout = layout;
+        Dimension measured;
+        if (layout instanceof TextLayoutResult) {
+            measured = ((TextLayoutResult) layout).toDimension(rotate);
+        } else {
+            measured = ((VerticalTextLayoutResult) layout).toDimension(rotate);
+        }
+        Dimension result = Dimension.builder()
+                .width(measured.getWidth())
+                .height(measured.getHeight())
+                .xOffset(measured.getXOffset())
+                .yOffset(measured.getYOffset())
+                .point(Point.of(0, 0))
+                .build();
+        if (measured.getRotateWidth() != 0 || measured.getRotateHeight() != 0) {
+            result.setRotateWidth(measured.getRotateWidth());
+            result.setRotateHeight(measured.getRotateHeight());
+        }
+        return result;
     }
 
     @Override

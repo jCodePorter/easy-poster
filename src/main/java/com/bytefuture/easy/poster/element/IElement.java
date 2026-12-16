@@ -12,6 +12,24 @@ import com.bytefuture.easy.poster.model.PosterContext;
 public interface IElement {
 
     /**
+     * 元素标识
+     *
+     * @return 元素标识，未设置时返回 null
+     */
+    default String getId() {
+        return null;
+    }
+
+    /**
+     * 绘制层级，值越大越靠上
+     *
+     * @return 绘制层级
+     */
+    default int getZIndex() {
+        return 0;
+    }
+
+    /**
      * 渲染
      *
      * @param context      上下文

@@ -83,6 +83,20 @@ public class TextPipeline {
     }
 
     /**
+     * 在给定约束下测量文本布局结果
+     *
+     * @param element   文本元素
+     * @param context   海报上下文
+     * @param maxWidth  可用最大宽度
+     * @param maxHeight 可用最大高度
+     * @return 布局结果（横排返回 TextLayoutResult，竖排返回 VerticalTextLayoutResult）
+     */
+    public Object measureLayout(TextElement element, PosterContext context, int maxWidth, int maxHeight) {
+        // 复用常规布局流程，仅将约束宽高作为画布边界参与布局
+        return resolveLayout(element, element.getPosition(), context, maxWidth, maxHeight);
+    }
+
+    /**
      * 执行横排渲染绘制流程
      *
      * @param context   海报上下文

@@ -35,8 +35,42 @@ public class RepeatElement implements IElement {
      */
     private Layout layout;
 
+    /**
+     * 元素标识
+     */
+    @Getter
+    private String id;
+
+    /**
+     * 绘制层级
+     */
+    @Getter
+    private int zIndex = 0;
+
     public RepeatElement(AbstractRepeatableElement basicElement) {
         this.basicElement = basicElement;
+    }
+
+    /**
+     * 设置元素标识
+     *
+     * @param id 元素标识
+     * @return 当前元素
+     */
+    public RepeatElement setId(String id) {
+        this.id = id;
+        return this;
+    }
+
+    /**
+     * 设置绘制层级
+     *
+     * @param zIndex 绘制层级
+     * @return 当前元素
+     */
+    public RepeatElement setZIndex(int zIndex) {
+        this.zIndex = zIndex;
+        return this;
     }
 
     /**
