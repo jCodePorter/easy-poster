@@ -28,12 +28,14 @@ import com.bytefuture.easy.poster.model.CornerRadius;
 import com.bytefuture.easy.poster.model.FlexDirection;
 import com.bytefuture.easy.poster.model.Gradient;
 import com.bytefuture.easy.poster.model.GradientType;
+import com.bytefuture.easy.poster.model.ImageFilter;
 import com.bytefuture.easy.poster.model.ItemAlign;
 import com.bytefuture.easy.poster.model.JustifyContent;
 import com.bytefuture.easy.poster.model.Shadow;
 import com.bytefuture.easy.poster.model.TextSpan;
 import com.bytefuture.easy.poster.model.TextStroke;
 import com.bytefuture.easy.poster.options.Background;
+import com.bytefuture.easy.poster.options.Fit;
 import com.bytefuture.easy.poster.options.GradientBackground;
 import com.bytefuture.easy.poster.options.ImageBackground;
 import com.bytefuture.easy.poster.options.PosterOptions;
@@ -274,6 +276,19 @@ public final class PosterSerializer {
         node.getProperties().put("src", element.getSource());
         node.getProperties().put("width", element.getWidth());
         node.getProperties().put("height", element.getHeight());
+        if (element.getFit() != null && element.getFit() != Fit.FILL) {
+            node.getProperties().put("fit", element.getFit().name());
+        }
+        if (element.getCornerRadius() != null) {
+            if (element.getClipShape() != null || element.isLegacyRoundCornerApplied()) {
+                throw new PosterException(
+                        "image cornerRadius can not be exported together with clip or roundCorner");
+            }
+            node.getProperties().put("cornerRadius", toCornerRadius(element.getCornerRadius()));
+        }
+        if (element.getFilter() != null && !element.getFilter().isNoop()) {
+            node.getProperties().put("filter", toFilterMap(element.getFilter()));
+        }
         if (element.getClipShape() != null) {
             Map<String, Object> clip = new LinkedHashMap<>();
             clip.put("shape", element.getClipShape().name());
@@ -287,6 +302,23 @@ public final class PosterSerializer {
         if (element.getOverlayGradient() != null) {
             node.getProperties().put("overlayGradient", toGradientMap(element.getOverlayGradient()));
         }
+    }
+
+    private static Map<String, Object> toFilterMap(ImageFilter filter) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        if (filter.getBlurRadius() > 0) {
+            map.put("blurRadius", filter.getBlurRadius());
+        }
+        if (filter.isGrayscale()) {
+            map.put("grayscale", true);
+        }
+        if (filter.getBrightness() != 0F) {
+            map.put("brightness", filter.getBrightness());
+        }
+        if (filter.getContrast() != 0F) {
+            map.put("contrast", filter.getContrast());
+        }
+        return map;
     }
 
     private static void encodeRectangle(RectangleElement element, ElementNode node) {

@@ -16,6 +16,7 @@ import com.bytefuture.easy.poster.model.ClipShape;
 import com.bytefuture.easy.poster.model.LineCap;
 import com.bytefuture.easy.poster.model.LineStyle;
 import com.bytefuture.easy.poster.model.TextAlign;
+import com.bytefuture.easy.poster.options.Fit;
 import com.bytefuture.easy.poster.options.PosterOptions;
 import com.bytefuture.easy.poster.template.ElementNode;
 import com.bytefuture.easy.poster.template.PosterTemplate;
@@ -27,6 +28,7 @@ import java.awt.Color;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -172,6 +174,75 @@ public class ElementCodecTest {
                 + "{\"x\":0,\"y\":0},{\"x\":50,\"y\":50},{\"x\":100,\"y\":0}]}");
 
         assertEquals(3, element.getPoints().size());
+    }
+
+    @Test
+    public void testDecodeImageDefaults() {
+        ImageElement element = (ImageElement) decode("{\"type\":\"image\",\"src\":\"classpath:logo.png\"}");
+
+        assertEquals(Fit.FILL, element.getFit());
+        assertNull(element.getCornerRadius());
+        assertNull(element.getFilter());
+    }
+
+    @Test
+    public void testDecodeImageEnhancementFields() {
+        ImageElement element = (ImageElement) decode("{\"type\":\"image\",\"src\":\"classpath:logo.png\","
+                + "\"width\":120,\"height\":80,\"fit\":\"cover\","
+                + "\"cornerRadius\":{\"topLeft\":20,\"topRight\":0,\"bottomRight\":10,\"bottomLeft\":0},"
+                + "\"filter\":{\"blurRadius\":2,\"grayscale\":true,\"brightness\":0.1,\"contrast\":-0.2}}");
+
+        assertEquals(Fit.COVER, element.getFit());
+        assertEquals(20, element.getCornerRadius().getTopLeft());
+        assertEquals(0, element.getCornerRadius().getTopRight());
+        assertEquals(10, element.getCornerRadius().getBottomRight());
+        assertEquals(0, element.getCornerRadius().getBottomLeft());
+        assertEquals(2, element.getFilter().getBlurRadius());
+        assertTrue(element.getFilter().isGrayscale());
+        assertEquals(0.1F, element.getFilter().getBrightness(), 0.0001F);
+        assertEquals(-0.2F, element.getFilter().getContrast(), 0.0001F);
+    }
+
+    @Test
+    public void testDecodeImageInvalidFit() {
+        assertDecodeException("{\"type\":\"image\",\"src\":\"classpath:logo.png\",\"fit\":\"STRETCH\"}",
+                "elements[0].fit");
+    }
+
+    @Test
+    public void testDecodeImageCornerRadiusValidation() {
+        assertDecodeException("{\"type\":\"image\",\"src\":\"classpath:logo.png\",\"cornerRadius\":-5}",
+                "elements[0].cornerRadius");
+        assertDecodeException("{\"type\":\"image\",\"src\":\"classpath:logo.png\","
+                + "\"cornerRadius\":{\"topLeft\":\"x\"}}", "elements[0].cornerRadius.topLeft");
+        assertDecodeException("{\"type\":\"image\",\"src\":\"classpath:logo.png\","
+                + "\"cornerRadius\":{\"bogus\":1}}", "elements[0].cornerRadius.bogus");
+        assertDecodeException("{\"type\":\"image\",\"src\":\"classpath:logo.png\","
+                + "\"cornerRadius\":\"bad\"}", "elements[0].cornerRadius");
+    }
+
+    @Test
+    public void testDecodeImageCornerRadiusConflict() {
+        assertDecodeException("{\"type\":\"image\",\"src\":\"classpath:logo.png\","
+                + "\"cornerRadius\":8,\"clip\":{\"shape\":\"CIRCLE\"}}", "elements[0].cornerRadius");
+        assertDecodeException("{\"type\":\"image\",\"src\":\"classpath:logo.png\","
+                + "\"cornerRadius\":8,\"roundCorner\":4}", "elements[0].cornerRadius");
+    }
+
+    @Test
+    public void testDecodeImageFilterValidation() {
+        assertDecodeException("{\"type\":\"image\",\"src\":\"classpath:logo.png\",\"filter\":true}",
+                "elements[0].filter");
+        assertDecodeException("{\"type\":\"image\",\"src\":\"classpath:logo.png\","
+                + "\"filter\":{\"bogus\":1}}", "elements[0].filter.bogus");
+        assertDecodeException("{\"type\":\"image\",\"src\":\"classpath:logo.png\","
+                + "\"filter\":{\"blurRadius\":51}}", "elements[0].filter.blurRadius");
+        assertDecodeException("{\"type\":\"image\",\"src\":\"classpath:logo.png\","
+                + "\"filter\":{\"grayscale\":\"yes\"}}", "elements[0].filter.grayscale");
+        assertDecodeException("{\"type\":\"image\",\"src\":\"classpath:logo.png\","
+                + "\"filter\":{\"brightness\":1.2}}", "elements[0].filter.brightness");
+        assertDecodeException("{\"type\":\"image\",\"src\":\"classpath:logo.png\","
+                + "\"filter\":{\"contrast\":\"x\"}}", "elements[0].filter.contrast");
     }
 
     @Test

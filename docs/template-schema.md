@@ -290,11 +290,36 @@ EasyPoster poster = TemplateRenderer.toPoster(template, data, options);
 |---|---|
 | `src` | 必填，支持 `http(s)://`、`classpath:` 与本地文件路径 |
 | `width` / `height` | 目标尺寸，必须同时提供或同时省略；省略时使用原图尺寸 |
+| `fit` | 可选，图片适配方式：`COVER`（铺满裁剪）、`CONTAIN`（完整显示，不足区域透明）、`TILE`（按源图尺寸平铺）、`FILL`（拉伸），默认 `FILL`（与旧版拉伸一致） |
 | `crop` | 裁剪比例，如 `"1:1"`、`"4:3"` |
-| `roundCorner` | 预渲染圆角半径 |
-| `clip` | `{ "shape": "CIRCLE" }` 或 `{ "shape": "ROUNDED_RECT", "radius": 20 }` |
+| `roundCorner` | 预渲染圆角半径（与 `cornerRadius` 互斥） |
+| `cornerRadius` | 渲染期四角圆角：数字（四角相同）或 `{ "topLeft": 24, "topRight": 24, "bottomRight": 0, "bottomLeft": 0 }`，各角非负整数；与 `clip`、`roundCorner` 互斥 |
+| `filter` | 图片滤镜对象，允许键：`blurRadius`（整数，0–50）、`grayscale`（布尔）、`brightness`（数字，-1–1）、`contrast`（数字，-1–1），各项可省略，默认分别为 0、false、0、0；处理顺序为灰度 → 明暗 → 对比度 → 模糊 |
+| `clip` | `{ "shape": "CIRCLE" }` 或 `{ "shape": "ROUNDED_RECT", "radius": 20 }`，与 `cornerRadius` 互斥 |
 | `border` | `{ "size": 4, "color": "#FFFFFF" }` |
 | `overlayGradient` | 蒙层渐变，结构同 `gradient` |
+
+示例：
+
+```json
+{
+  "type": "image",
+  "src": "https://example.com/photo.jpg",
+  "width": 360,
+  "height": 240,
+  "fit": "COVER",
+  "cornerRadius": { "topLeft": 24, "topRight": 24, "bottomRight": 0, "bottomLeft": 0 },
+  "filter": { "blurRadius": 2, "grayscale": false, "brightness": 0.08, "contrast": 0.15 },
+  "border": { "size": 4, "color": "#FFFFFF" }
+}
+```
+
+说明：
+
+- `cornerRadius` 与 `clip`/`roundCorner` 同时出现时报错，路径指向 `elements[i].cornerRadius`；
+- `fit` 非法值报 `elements[i].fit`；`cornerRadius` 结构错误报对应角路径（如 `elements[i].cornerRadius.topLeft`），负值报 `elements[i].cornerRadius`；
+- `filter` 必须为对象；严格模式下未知键报 `elements[i].filter.xxx`；类型错误与越界报对应字段路径（如 `elements[i].filter.brightness`、`elements[i].filter.blurRadius`）；
+- 通过 URL、文件或 classpath 加载的图片会自动按 EXIF Orientation 纠正方向；远程 URL 在进程级缓存 TTL 内复用已纠正图片。
 
 ### 8.3 rectangle
 
@@ -576,6 +601,7 @@ elements[2].spans[1].fontSize
 - 枚举名、颜色格式、`alpha` 范围；
 - 互斥字段：`text`/`spans`、`radius`/`width+height`、`start+end`/`points`、Grid `columns/rows` 与 `cellWidth/cellHeight`；
 - 文本扩展字段：`width`/`height`/`autoFit.targetHeight` 必须为数字且大于 0，否则报对应路径；`stroke` 必须为对象且仅允许 `color`/`width`，缺失或类型错误分别报 `stroke.color`/`stroke.width`，`width` 必须大于 0；竖排同时设置 `width`/`height`/`autoFit.targetHeight` 报对应路径的 `TemplateException`；`lineBreakStrategy` 必须为 `GREEDY` 或 `KNUTH_PLASS`，非法值报对应路径的 `TemplateException`；
+- 图片增强字段：`fit` 必须为 `COVER`/`CONTAIN`/`TILE`/`FILL`（忽略大小写与下划线）；`cornerRadius` 必须为非负整数或四角对象且与 `clip`/`roundCorner` 互斥；`filter` 必须为对象且仅允许 `blurRadius`/`grayscale`/`brightness`/`contrast`，数值范围分别为 0–50、-1–1、-1–1；
 - 容器校验：`width`/`height` 必填且大于 0，`padding` 非负且内容区大于 0，`border` 结构、`cornerRadius` 结构与 `clip` 布尔；
 - Flex/Grid 校验：`gap >= 0`，枚举字段取值合法，`cellWidth`/`cellHeight` 成对且大于 0；
 - `children` 必须为数组，每个子节点递归解码，错误路径拼接为 `elements[i].children[j].xxx`；
@@ -596,7 +622,7 @@ String posterJson = PosterSerializer.toJson(poster);
 | type | 说明 |
 |---|---|
 | `text` | 始终输出 `spans`，块级样式按非空值输出，包含 `width`/`height`/`stroke`、`autoFit.targetHeight` 与非默认 `lineBreakStrategy` |
-| `image` | 需要对象记录了 `source`（通过地址/文件构造或模板解析得到），否则抛出 `PosterException` |
+| `image` | 需要对象记录了 `source`（通过地址/文件构造或模板解析得到），否则抛出 `PosterException`；`fit` 仅在非默认 `FILL` 时输出，`cornerRadius` 非空时输出，`filter` 仅输出非默认字段；`cornerRadius` 与 `clip` 或旧 `roundCorner` 冲突时抛出 `PosterException` |
 | `rectangle` | 输出尺寸、圆角与边框 |
 | `circle` | 输出尺寸与边框 |
 | `line` | 输出 `start`/`end` 或 `points`、线型、箭头与虚线 |
@@ -613,6 +639,7 @@ String posterJson = PosterSerializer.toJson(poster);
 - `id` 非空时输出，`zIndex = 0` 不输出；
 - 容器默认项省略：`padding = 0`、`clip = false`、`gap = 0`、`direction = ROW`、`justify = START`、`align = START`、`wrap = false` 等默认值不输出；
 - 文本可选字段省略：未设置的 `width`/`height`/`stroke` 不输出，`autoFit` 仅在启用时输出，`targetHeight` 仅在设置时输出，`lineBreakStrategy` 仅在非默认 `GREEDY` 时输出；
+- 图片可选字段省略：`fit = FILL` 不输出，`cornerRadius` 为空不输出，`filter` 为空或无有效调整时不输出，滤镜仅输出非默认字段；`crop`/`roundCorner` 因解析/构造时已改写像素，沿用既有规则不导出；
 - 颜色统一输出为 `#RRGGBB`，带透明度时输出 `#AARRGGBB`；
 - 图表（`barChart` 等）、`compose`、`repeat` 暂不支持导出，遇到时抛出 `PosterException`。
 

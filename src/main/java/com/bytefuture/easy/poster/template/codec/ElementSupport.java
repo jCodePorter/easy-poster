@@ -13,14 +13,12 @@ import com.bytefuture.easy.poster.template.ElementNode;
 import com.bytefuture.easy.poster.template.GradientNode;
 import com.bytefuture.easy.poster.template.PositionParser;
 import com.bytefuture.easy.poster.template.ShadowNode;
-import com.bytefuture.easy.poster.utils.ImageUtils;
+import com.bytefuture.easy.poster.image.ImageLoader;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.File;
-import java.io.InputStream;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -505,7 +503,7 @@ public final class ElementSupport {
     public static BufferedImage loadImage(String src, String path) {
         try {
             if (src.startsWith("http://") || src.startsWith("https://")) {
-                return ImageUtils.loadUrl(src);
+                return ImageLoader.loadUrl(src);
             }
             if (src.startsWith("classpath:")) {
                 String resource = src.substring("classpath:".length());
@@ -513,18 +511,9 @@ public final class ElementSupport {
                 if (classLoader == null) {
                     classLoader = ElementSupport.class.getClassLoader();
                 }
-                try (InputStream inputStream = classLoader.getResourceAsStream(resource)) {
-                    if (inputStream == null) {
-                        throw new TemplateException(path, "classpath image not found: " + resource);
-                    }
-                    BufferedImage image = ImageIO.read(inputStream);
-                    if (image == null) {
-                        throw new TemplateException(path, "unsupported image content: " + src);
-                    }
-                    return image;
-                }
+                return ImageLoader.loadClasspath(resource, classLoader);
             }
-            return ImageUtils.loadFile(new File(src));
+            return ImageLoader.loadFile(new File(src));
         } catch (TemplateException e) {
             throw e;
         } catch (Exception e) {

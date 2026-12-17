@@ -4,6 +4,9 @@ import com.bytefuture.easy.poster.element.IElement;
 import com.bytefuture.easy.poster.element.basic.ImageElement;
 import com.bytefuture.easy.poster.exception.TemplateException;
 import com.bytefuture.easy.poster.model.ClipShape;
+import com.bytefuture.easy.poster.model.CornerRadius;
+import com.bytefuture.easy.poster.model.ImageFilter;
+import com.bytefuture.easy.poster.options.Fit;
 import com.bytefuture.easy.poster.template.ColorParser;
 import com.bytefuture.easy.poster.template.ElementNode;
 import com.bytefuture.easy.poster.utils.ImageUtils;
@@ -23,7 +26,8 @@ public class ImageCodec implements ElementCodec {
      * 图片元素专属字段
      */
     private static final String[] KEYS = {
-            "src", "width", "height", "crop", "roundCorner", "clip", "border", "overlayGradient"
+            "src", "width", "height", "crop", "roundCorner", "clip", "border", "overlayGradient",
+            "fit", "cornerRadius", "filter"
     };
 
     @Override
@@ -58,6 +62,36 @@ public class ImageCodec implements ElementCodec {
                 : new ImageElement(image, width, height);
         element.setSource(src);
 
+        Fit fit = ElementSupport.optionalEnum(Fit.class, node, "fit", path);
+        if (fit != null) {
+            element.setFit(fit);
+        }
+
+        Object cornerRadiusValue = node.getProperties().get("cornerRadius");
+        if (cornerRadiusValue != null) {
+            if (node.getProperties().get("clip") != null || roundCorner != null) {
+                throw new TemplateException(path + ".cornerRadius",
+                        "cornerRadius can not be used with clip or roundCorner");
+            }
+            if (cornerRadiusValue instanceof Map) {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> radiusMap = (Map<String, Object>) cornerRadiusValue;
+                ElementSupport.checkMapKeys(radiusMap, path + ".cornerRadius", context,
+                        "topLeft", "topRight", "bottomRight", "bottomLeft");
+            }
+            CornerRadius cornerRadius = ElementSupport.parseCornerRadius(cornerRadiusValue, path + ".cornerRadius");
+            if (cornerRadius.getTopLeft() < 0 || cornerRadius.getTopRight() < 0
+                    || cornerRadius.getBottomRight() < 0 || cornerRadius.getBottomLeft() < 0) {
+                throw new TemplateException(path + ".cornerRadius", "cornerRadius must not be negative");
+            }
+            element.setCornerRadius(cornerRadius);
+        }
+
+        Map<String, Object> filterMap = ElementSupport.optionalMap(node, "filter", path);
+        if (filterMap != null) {
+            element.setFilter(parseFilter(filterMap, path + ".filter", context));
+        }
+
         Map<String, Object> clip = ElementSupport.optionalMap(node, "clip", path);
         if (clip != null) {
             applyClip(element, clip, path + ".clip", context);
@@ -74,6 +108,53 @@ public class ImageCodec implements ElementCodec {
         }
         ElementSupport.applyCommon(element, node, context);
         return element;
+    }
+
+    private ImageFilter parseFilter(Map<String, Object> map, String path, DecodeContext context) {
+        ElementSupport.checkMapKeys(map, path, context, "blurRadius", "grayscale", "brightness", "contrast");
+        ImageFilter filter = ImageFilter.of();
+        Object blurValue = map.get("blurRadius");
+        if (blurValue != null) {
+            if (!(blurValue instanceof Number)) {
+                throw new TemplateException(path + ".blurRadius", "field must be a number");
+            }
+            int blurRadius = ((Number) blurValue).intValue();
+            if (blurRadius < 0 || blurRadius > ImageFilter.MAX_BLUR_RADIUS) {
+                throw new TemplateException(path + ".blurRadius",
+                        "blurRadius must be between 0 and " + ImageFilter.MAX_BLUR_RADIUS);
+            }
+            filter.setBlurRadius(blurRadius);
+        }
+        Object grayscaleValue = map.get("grayscale");
+        if (grayscaleValue != null) {
+            if (!(grayscaleValue instanceof Boolean)) {
+                throw new TemplateException(path + ".grayscale", "field must be a boolean");
+            }
+            filter.setGrayscale((Boolean) grayscaleValue);
+        }
+        Object brightnessValue = map.get("brightness");
+        if (brightnessValue != null) {
+            if (!(brightnessValue instanceof Number)) {
+                throw new TemplateException(path + ".brightness", "field must be a number");
+            }
+            float brightness = ((Number) brightnessValue).floatValue();
+            if (Float.isNaN(brightness) || brightness < -1F || brightness > 1F) {
+                throw new TemplateException(path + ".brightness", "brightness must be between -1 and 1");
+            }
+            filter.setBrightness(brightness);
+        }
+        Object contrastValue = map.get("contrast");
+        if (contrastValue != null) {
+            if (!(contrastValue instanceof Number)) {
+                throw new TemplateException(path + ".contrast", "field must be a number");
+            }
+            float contrast = ((Number) contrastValue).floatValue();
+            if (Float.isNaN(contrast) || contrast < -1F || contrast > 1F) {
+                throw new TemplateException(path + ".contrast", "contrast must be between -1 and 1");
+            }
+            filter.setContrast(contrast);
+        }
+        return filter;
     }
 
     private void applyClip(ImageElement element, Map<String, Object> clip, String path, DecodeContext context) {

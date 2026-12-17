@@ -264,6 +264,61 @@ poster.addTextElement("甲乙丙丁戊己，庚辛壬癸子丑寅卯辰巳午未
 
 默认 `LineBreakStrategy.GREEDY` 保持原有贪心断行；`KNUTH_PLASS` 提供全局最优断行与行首/行尾禁则规避，无解时回退贪心。模板字段详见 [docs/template-schema.md](docs/template-schema.md)，版本变更详见 [upgrade/v0.4.1.md](upgrade/v0.4.1.md)。
 
+## 2.7 图片增强（0.4.2）
+
+0.4.2 起图片元素支持 fit 适配、四角独立圆角与滤镜，统一图片加载链路并自动纠正 EXIF 方向，远程图片增加进程级缓存与 SSRF 校验。
+
+**fit 适配与四角圆角：**
+
+```java
+poster.addImageElement("https://example.com/cover.jpg")
+        .setSize(360, 240)
+        .setFit(Fit.COVER)
+        .setCornerRadius(CornerRadius.of(24, 24, 0, 0))
+        .setPosition(AbsolutePosition.of(Point.of(40, 80)));
+```
+
+- `fit` 支持 `COVER`（铺满居中裁剪）、`CONTAIN`（完整显示，不足区域透明）、`TILE`（按源图尺寸平铺）、`FILL`（拉伸，默认保持旧版行为）；
+- `cornerRadius` 在渲染期按四角独立半径裁剪，可与边框、阴影、蒙层、旋转、透明度组合；旧 `roundCorner` 与 `clip` 保持兼容；
+- `setSize(width, height)` 显式指定目标框尺寸，不重采样源图。
+
+**图片滤镜：**
+
+```java
+ImageElement photo = new ImageElement(new File("photo.jpg"))
+        .setSize(320, 220)
+        .setFit(Fit.COVER)
+        .setFilter(ImageFilter.of()
+                .setBlurRadius(2)
+                .setGrayscale(true)
+                .setBrightness(0.08F)
+                .setContrast(0.15F));
+poster.addElement(photo);
+```
+
+- 支持 `blurRadius`（0–50）、`grayscale`、`brightness`（-1–1）、`contrast`（-1–1），处理顺序固定为灰度 → 明暗 → 对比度 → 模糊；
+- 滤镜在裁剪、蒙层与边框之前作用于图片图层；无有效滤镜时不进入离屏处理路径；
+- 透明区域模糊在预乘 alpha 空间计算，避免黑边。
+
+**EXIF 方向自动纠正与统一加载：**
+
+- `ImageElement(String)`、`ImageElement(File)`、`ImageUtils.loadFile/loadUrl`、`ImageBackground` 与模板 `image` 节点统一走 `ImageLoader`，加载时自动读取 EXIF Orientation（1–8）并纠正方向；
+- 内存图片构造 `ImageElement(BufferedImage)` 不读取 EXIF，避免二次旋转；
+- 模板 `image` 节点新增 `fit`、`cornerRadius`、`filter` 字段，`cornerRadius` 与 `clip`/`roundCorner` 互斥，详见 [docs/template-schema.md](docs/template-schema.md)。
+
+**远程图片校验与缓存：**
+
+```java
+BufferedImage remote = ImageUtils.loadUrl("https://example.com/a.jpg");
+RemoteImageCache.invalidate("https://example.com/a.jpg");
+RemoteImageCache.clear();
+```
+
+- 远程图片仅允许 `http`/`https`，禁止 userinfo、重定向与内网/回环/链路本地/IPv4-mapped 等地址；响应体限制 10MB，解码像素限制 5000 万；
+- URL → `BufferedImage` 进程级有界缓存：默认 TTL 5 分钟、最多 256 条、总权重 64MB，LRU 淘汰与同 URL 并发单飞；失败不缓存；
+- 缓存返回的 `BufferedImage` 视为只读共享对象，内置管线不会原地修改；如需修改请自行复制；
+- 版本变更详见 [upgrade/v0.4.2.md](upgrade/v0.4.2.md)。
+
 # 3. 迭代计划
 
 ## 3.1 未来规划
@@ -280,13 +335,33 @@ poster.addTextElement("甲乙丙丁戊己，庚辛壬癸子丑寅卯辰巳午未
 
 图片元素
 
-- 支持设置圆角
-- 支持设置模糊
+- 支持设置圆角（0.4.2 已支持 `cornerRadius` 与旧 `roundCorner`）
+- 支持设置模糊（0.4.2 已支持 `ImageFilter`）
 - 。。。
 
 以及支持更多的基础元素
 
 ## 3.2 更新记录
+
+### 0.4.2
+
+- 图片 fit 适配
+  - `ImageElement` 新增 `setSize(width, height)`、`setFit(Fit)`，支持 `COVER`/`CONTAIN`/`TILE`/`FILL`，默认 `FILL` 保持旧版拉伸输出
+- 四角独立圆角
+  - 新增渲染期 `setCornerRadius(CornerRadius)` / `setCornerRadius(int)`，与边框、阴影、蒙层、旋转、透明度组合
+- 图片滤镜
+  - 新增 `ImageFilter`（`blurRadius`/`grayscale`/`brightness`/`contrast`）与链式 `setFilter`
+  - 固定顺序灰度 → 明暗 → 对比度 → 模糊；透明边缘无黑边；参数变更自动失效合成缓存
+- EXIF 方向纠正与统一加载
+  - 新增 `ImageLoader` 统一文件/classpath/URL 加载；新增 `ExifOrientation` 自动纠正 Orientation 1–8
+  - `ImageUtils`、`ImageBackground`、模板图片节点统一接入
+- 远程图片校验与缓存
+  - 新增 `RemoteImageCache` 进程级 TTL/LRU 缓存与并发单飞，支持 `clear()`/`invalidate(url)`
+  - 补强 SSRF 校验（多地址、IPv4-mapped IPv6、禁止重定向、10MB 响应与 5000 万像素上限）
+- 模板与导出
+  - 图片模板新增 `fit`、`cornerRadius`、`filter`；`cornerRadius` 与 `clip`/`roundCorner` 互斥
+  - `PosterSerializer` 导出非默认新字段并校验冲突
+- 升级说明见 [upgrade/v0.4.2.md](upgrade/v0.4.2.md)
 
 ### 0.4.1
 

@@ -11,7 +11,11 @@ import com.bytefuture.easy.poster.exception.PosterException;
 import com.bytefuture.easy.poster.geometry.AbsolutePosition;
 import com.bytefuture.easy.poster.geometry.Margin;
 import com.bytefuture.easy.poster.geometry.Point;
+import com.bytefuture.easy.poster.image.ImageLoader;
+import com.bytefuture.easy.poster.model.CornerRadius;
+import com.bytefuture.easy.poster.model.ImageFilter;
 import com.bytefuture.easy.poster.options.Backgrounds;
+import com.bytefuture.easy.poster.options.Fit;
 import com.bytefuture.easy.poster.options.PosterOptions;
 import com.bytefuture.easy.poster.template.PosterTemplate;
 import com.bytefuture.easy.poster.template.TemplateParser;
@@ -239,6 +243,90 @@ public class PosterSerializerTest {
     }
 
     @Test
+    public void testImageEnhanceExportRoundTrip() {
+        BufferedImage sample = ImageLoader.loadClasspath("images/enhance-sample.jpg",
+                getClass().getClassLoader());
+        EasyPoster poster = new EasyPoster(220, 160);
+        poster.addElement(new ImageElement(sample)
+                .setSource("classpath:images/enhance-sample.jpg")
+                .setSize(180, 120)
+                .setFit(Fit.COVER)
+                .setCornerRadius(CornerRadius.of(20, 20, 8, 8))
+                .setFilter(ImageFilter.of()
+                        .setBlurRadius(1)
+                        .setGrayscale(true)
+                        .setBrightness(0.1F)
+                        .setContrast(0.2F))
+                .setBorderSize(4)
+                .setBorderColor(java.awt.Color.WHITE)
+                .setPosition(AbsolutePosition.of(Point.of(20, 20))));
+
+        String json = PosterSerializer.toJson(poster);
+        assertTrue(json.contains("\"fit\":\"COVER\""));
+        assertTrue(json.contains("\"cornerRadius\":{\"topLeft\":20,\"topRight\":20,"
+                + "\"bottomRight\":8,\"bottomLeft\":8}"));
+        assertTrue(json.contains("\"filter\":{\"blurRadius\":1,\"grayscale\":true,"
+                + "\"brightness\":0.1,\"contrast\":0.2}"));
+
+        BufferedImage expected = poster.asImage();
+        BufferedImage actual = TemplateRenderer.render(new TemplateParser().parse(json), null);
+        assertPixelsEqual(expected, actual);
+    }
+
+    @Test
+    public void testImageEnhanceDefaultsOmitted() {
+        BufferedImage sample = new BufferedImage(20, 20, BufferedImage.TYPE_INT_ARGB);
+        EasyPoster defaultPoster = new EasyPoster(60, 60);
+        defaultPoster.addElement(new ImageElement(sample)
+                .setSource("classpath:logo.png")
+                .setSize(20, 20));
+        String defaultJson = PosterSerializer.toJson(defaultPoster);
+        assertFalse(defaultJson.contains("\"fit\""));
+        assertFalse(defaultJson.contains("\"cornerRadius\""));
+        assertFalse(defaultJson.contains("\"filter\""));
+
+        EasyPoster filterPoster = new EasyPoster(60, 60);
+        filterPoster.addElement(new ImageElement(sample)
+                .setSource("classpath:logo.png")
+                .setSize(20, 20)
+                .setFilter(ImageFilter.of().setGrayscale(true)));
+        String filterJson = PosterSerializer.toJson(filterPoster);
+        assertTrue(filterJson.contains("\"filter\":{\"grayscale\":true}"));
+        assertFalse(filterJson.contains("\"blurRadius\""));
+        assertFalse(filterJson.contains("\"brightness\""));
+        assertFalse(filterJson.contains("\"contrast\""));
+    }
+
+    @Test
+    public void testImageCornerRadiusConflictOnExport() {
+        BufferedImage sample = new BufferedImage(20, 20, BufferedImage.TYPE_INT_ARGB);
+        EasyPoster clipPoster = new EasyPoster(60, 60);
+        clipPoster.addElement(new ImageElement(sample)
+                .setSource("classpath:logo.png")
+                .setSize(20, 20)
+                .setClipCircle()
+                .setCornerRadius(4));
+        try {
+            PosterSerializer.toJson(clipPoster);
+            fail("expected PosterException");
+        } catch (PosterException e) {
+            assertTrue(e.getMessage().contains("cornerRadius"));
+        }
+
+        EasyPoster roundCornerPoster = new EasyPoster(60, 60);
+        roundCornerPoster.addElement(new ImageElement(sample)
+                .setSource("classpath:logo.png")
+                .roundCorner(4)
+                .setCornerRadius(4));
+        try {
+            PosterSerializer.toJson(roundCornerPoster);
+            fail("expected PosterException");
+        } catch (PosterException e) {
+            assertTrue(e.getMessage().contains("cornerRadius"));
+        }
+    }
+
+    @Test
     public void testImageWithoutSource() {
         BufferedImage image = new BufferedImage(10, 10, BufferedImage.TYPE_INT_ARGB);
         try {
@@ -247,6 +335,17 @@ public class PosterSerializerTest {
             fail("expected PosterException");
         } catch (PosterException e) {
             assertTrue(e.getMessage().contains("source is required"));
+        }
+    }
+
+    private void assertPixelsEqual(BufferedImage expected, BufferedImage actual) {
+        assertEquals(expected.getWidth(), actual.getWidth());
+        assertEquals(expected.getHeight(), actual.getHeight());
+        for (int x = 0; x < expected.getWidth(); x++) {
+            for (int y = 0; y < expected.getHeight(); y++) {
+                assertEquals("pixel mismatch at " + x + "," + y,
+                        expected.getRGB(x, y), actual.getRGB(x, y));
+            }
         }
     }
 }

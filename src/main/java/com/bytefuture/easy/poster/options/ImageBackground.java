@@ -1,14 +1,13 @@
 package com.bytefuture.easy.poster.options;
 
 import com.bytefuture.easy.poster.exception.PosterException;
+import com.bytefuture.easy.poster.image.ImageLoader;
 import com.bytefuture.easy.poster.utils.ImageUtils;
 import lombok.Getter;
 
-import javax.imageio.ImageIO;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.File;
-import java.io.InputStream;
 
 /**
  * 图片背景
@@ -106,19 +105,7 @@ public class ImageBackground implements Background {
         }
         if (src.startsWith("classpath:")) {
             String path = src.substring("classpath:".length());
-            if (path.startsWith("/")) {
-                path = path.substring(1);
-            }
-            try (InputStream inputStream = ImageBackground.class.getClassLoader().getResourceAsStream(path)) {
-                if (inputStream == null) {
-                    throw new PosterException("classpath background image not found: " + path);
-                }
-                BufferedImage loaded = ImageIO.read(inputStream);
-                if (loaded == null) {
-                    throw new PosterException("unsupported background image content: " + src);
-                }
-                return loaded;
-            }
+            return ImageLoader.loadClasspath(path, ImageBackground.class.getClassLoader());
         }
         return ImageUtils.loadFile(new File(src));
     }
