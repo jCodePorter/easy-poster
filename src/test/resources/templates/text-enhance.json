@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "width": 720,
+  "height": 520,
+  "background": { "type": "solid", "color": "#F5F7FA" },
+  "elements": [
+    {
+      "type": "text",
+      "text": "${title}",
+      "fontName": "Dialog",
+      "fontStyle": 1,
+      "fontSize": 38,
+      "lineHeight": 46,
+      "color": "#1F2937",
+      "width": 640,
+      "height": 96,
+      "textAlign": "CENTER",
+      "verticalAlign": "CENTER",
+      "stroke": { "color": "#FFFFFF", "width": 3 },
+      "shadow": { "color": "#66000000", "offsetX": 3, "offsetY": 4, "blurRadius": 6 },
+      "position": { "mode": "absolute", "x": 40, "y": 30 }
+    },
+    {
+      "type": "text",
+      "text": "宽高自适应多行缩放文本内容",
+      "fontName": "Dialog",
+      "fontStyle": 1,
+      "fontSize": 36,
+      "lineHeight": 42,
+      "color": "#1E40AF",
+      "textAlign": "CENTER",
+      "autoFit": { "targetWidth": 300, "targetHeight": 150, "minFontSize": 14 },
+      "position": { "mode": "absolute", "x": 40, "y": 160 }
+    },
+    {
+      "type": "text",
+      "text": "高度溢出省略文本内容需要被裁切显示更多补充文本",
+      "fontName": "Dialog",
+      "fontSize": 24,
+      "lineHeight": 32,
+      "color": "#B91C1C",
+      "width": 280,
+      "height": 72,
+      "textOverflow": "ELLIPSIS",
+      "position": { "mode": "absolute", "x": 400, "y": 160 }
+    },
+    {
+      "type": "text",
+      "text": "底部说明：竖排继续使用已有 verticalAlign / maxVerticalWidth 能力",
+      "fontName": "Dialog",
+      "fontSize": 20,
+      "lineHeight": 28,
+      "color": "#475569",
+      "width": 640,
+      "height": 60,
+      "textAlign": "CENTER",
+      "verticalAlign": "BOTTOM",
+      "position": { "mode": "absolute", "x": 40, "y": 400 }
+    }
+  ]
+}

@@ -3,6 +3,7 @@ package com.bytefuture.easy.poster.template.codec;
 import com.bytefuture.easy.poster.element.IElement;
 import com.bytefuture.easy.poster.element.basic.TextElement;
 import com.bytefuture.easy.poster.element.basic.text.style.BaseTextStyle;
+import com.bytefuture.easy.poster.element.basic.text.style.LineBreakStrategy;
 import com.bytefuture.easy.poster.element.basic.text.style.TextBlockStyle;
 import com.bytefuture.easy.poster.element.basic.text.style.TextOverflow;
 import com.bytefuture.easy.poster.exception.TemplateException;
@@ -10,11 +11,13 @@ import com.bytefuture.easy.poster.model.BaseLine;
 import com.bytefuture.easy.poster.model.ColumnDirection;
 import com.bytefuture.easy.poster.model.TextAlign;
 import com.bytefuture.easy.poster.model.TextSpan;
+import com.bytefuture.easy.poster.model.TextStroke;
 import com.bytefuture.easy.poster.model.VerticalAlign;
 import com.bytefuture.easy.poster.model.WritingMode;
 import com.bytefuture.easy.poster.template.ColorParser;
 import com.bytefuture.easy.poster.template.ElementNode;
 
+import java.awt.Color;
 import java.util.List;
 import java.util.Map;
 
@@ -33,7 +36,8 @@ public class TextCodec implements ElementCodec {
             "text", "spans", "fontName", "fontStyle", "fontSize", "textAlign", "baseLine",
             "maxTextWidth", "lineHeight", "maxLines", "textOverflow", "letterSpacing",
             "underline", "strikeThrough", "writingMode", "columnDirection", "maxVerticalWidth",
-            "verticalAlign", "columnSpacing", "autoFit"
+            "verticalAlign", "columnSpacing", "autoFit", "width", "height", "stroke",
+            "lineBreakStrategy"
     };
 
     /**
@@ -221,6 +225,22 @@ public class TextCodec implements ElementCodec {
         if (writingMode != null) {
             blockStyle.setWritingMode(writingMode);
         }
+        Integer width = optionalPositiveInt(node, "width", path);
+        if (writingMode == WritingMode.VERTICAL && width != null) {
+            throw new TemplateException(path + ".width",
+                    "width is only supported for horizontal text");
+        }
+        if (width != null) {
+            element.setWidth(width);
+        }
+        Integer height = optionalPositiveInt(node, "height", path);
+        if (writingMode == WritingMode.VERTICAL && height != null) {
+            throw new TemplateException(path + ".height",
+                    "height is only supported for horizontal text");
+        }
+        if (height != null) {
+            element.setHeight(height);
+        }
         ColumnDirection columnDirection = ElementSupport.optionalEnum(
                 ColumnDirection.class, node, "columnDirection", path);
         if (columnDirection != null) {
@@ -238,17 +258,86 @@ public class TextCodec implements ElementCodec {
         if (columnSpacing != null) {
             element.setColumnSpacing(columnSpacing);
         }
+        LineBreakStrategy lineBreakStrategy = ElementSupport.optionalEnum(
+                LineBreakStrategy.class, node, "lineBreakStrategy", path);
+        if (lineBreakStrategy != null) {
+            element.setLineBreakStrategy(lineBreakStrategy);
+        }
+        parseStroke(element, node, context);
         Map<String, Object> autoFit = ElementSupport.optionalMap(node, "autoFit", path);
         if (autoFit != null) {
             String autoFitPath = path + ".autoFit";
-            ElementSupport.checkMapKeys(autoFit, autoFitPath, context, "targetWidth", "minFontSize");
+            ElementSupport.checkMapKeys(autoFit, autoFitPath, context,
+                    "targetWidth", "minFontSize", "targetHeight");
             Object targetWidth = autoFit.get("targetWidth");
             Object minFontSize = autoFit.get("minFontSize");
             if (!(targetWidth instanceof Number) || !(minFontSize instanceof Number)) {
                 throw new TemplateException(autoFitPath,
                         "targetWidth and minFontSize are required and must be numbers");
             }
-            element.setAutoFitText(((Number) targetWidth).intValue(), ((Number) minFontSize).intValue());
+            int fitWidth = ((Number) targetWidth).intValue();
+            int minSize = ((Number) minFontSize).intValue();
+            if (fitWidth <= 0) {
+                throw new TemplateException(autoFitPath + ".targetWidth",
+                        "field must be greater than 0");
+            }
+            if (minSize <= 0) {
+                throw new TemplateException(autoFitPath + ".minFontSize",
+                        "field must be greater than 0");
+            }
+            Object targetHeightValue = autoFit.get("targetHeight");
+            if (targetHeightValue == null) {
+                element.setAutoFitText(fitWidth, minSize);
+            } else {
+                if (!(targetHeightValue instanceof Number)) {
+                    throw new TemplateException(autoFitPath + ".targetHeight",
+                            "field must be a number");
+                }
+                int fitHeight = ((Number) targetHeightValue).intValue();
+                if (fitHeight <= 0) {
+                    throw new TemplateException(autoFitPath + ".targetHeight",
+                            "field must be greater than 0");
+                }
+                if (writingMode == WritingMode.VERTICAL) {
+                    throw new TemplateException(autoFitPath + ".targetHeight",
+                            "autoFit targetHeight is only supported for horizontal text");
+                }
+                element.setAutoFitText(fitWidth, fitHeight, minSize);
+            }
         }
+    }
+
+    private Integer optionalPositiveInt(ElementNode node, String key, String path) {
+        Integer value = ElementSupport.optionalInt(node, key, path);
+        if (value != null && value <= 0) {
+            throw new TemplateException(path + "." + key, "field must be greater than 0");
+        }
+        return value;
+    }
+
+    private void parseStroke(TextElement element, ElementNode node, DecodeContext context) {
+        String path = context.getPath();
+        Map<String, Object> stroke = ElementSupport.optionalMap(node, "stroke", path);
+        if (stroke == null) {
+            return;
+        }
+        String strokePath = path + ".stroke";
+        ElementSupport.checkMapKeys(stroke, strokePath, context, "color", "width");
+        Object colorValue = stroke.get("color");
+        if (!(colorValue instanceof String)) {
+            throw new TemplateException(strokePath + ".color",
+                    "field is required and must be a string");
+        }
+        Color color = ColorParser.parse((String) colorValue, strokePath + ".color");
+        Object widthValue = stroke.get("width");
+        if (!(widthValue instanceof Number)) {
+            throw new TemplateException(strokePath + ".width",
+                    "field is required and must be a number");
+        }
+        int width = ((Number) widthValue).intValue();
+        if (width <= 0) {
+            throw new TemplateException(strokePath + ".width", "field must be greater than 0");
+        }
+        element.setTextStroke(TextStroke.of(color, width));
     }
 }

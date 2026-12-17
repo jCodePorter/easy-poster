@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>easy-poster 0.3.0 发布：用一份 JSON 模板，把海报画成 PNG、JPG 和 PDF</title>
+</head>
+<body style="margin:0;padding:0;background:#F2F5FA;">
+<div style="max-width:677px;margin:0 auto;background:#FFFFFF;padding:30px 22px 48px;box-shadow:0 2px 18px rgba(15,23,42,0.06);font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;color:#333333;">
+
+  <!-- 标题区：公众号后台标题栏可单独填写 -->
+  <p style="margin:0 0 10px;font-size:13px;letter-spacing:2px;color:#4E7DF0;font-weight:bold;">EASY-POSTER 0.3.0 · 新版本速览</p>
+  <h1 style="margin:0 0 12px;font-size:25px;line-height:1.45;font-weight:bold;color:#1F2D3D;">easy-poster 0.3.0 发布：用一份 JSON 模板，把海报画成 PNG、JPG 和 PDF</h1>
+  <p style="margin:0 0 20px;font-size:13px;line-height:1.6;color:#8A94A6;">Java 海报绘制工具 · 模板化 · 数据绑定 · 多格式输出 · 图形元素增强</p>
+  <hr style="border:none;border-top:1px solid #EAEEF5;margin:0 0 26px;">
+
+  <!-- 正文开始 -->
+  <p style="margin:0 0 18px;font-size:17px;line-height:2.0;letter-spacing:0.5px;text-align:justify;">运营在群里甩来一句：“海报上的价格改成 99，再加一行活动时间，下午三点前要。”</p>
+
+  <p style="margin:0 0 18px;font-size:17px;line-height:2.0;letter-spacing:0.5px;text-align:justify;">如果你用 Java 代码画海报，这句话往往意味着：翻常量、改坐标、重新打包、发版、重启服务。</p>
+
+  <p style="margin:0 0 18px;font-size:17px;line-height:2.0;letter-spacing:0.5px;text-align:justify;"><strong style="color:#1F2D3D;">easy-poster 0.3.0 想解决的，就是这件事。</strong></p>
+
+  <p style="margin:0 0 18px;font-size:17px;line-height:2.0;letter-spacing:0.5px;text-align:justify;">easy-poster 是一个用 Java 画海报的开源工具（Apache 2.0）：先建一张画板，再往上放文本、图片、矩形、圆形、线段、二维码、图表等元素。这次更新分两块：0.3.0 带来模板化与输出管线；0.2.1 带来一轮图形元素增强。挑重点说。</p>
+
+  <!-- 一 -->
+  <h2 style="margin:38px 0 16px;padding-left:12px;border-left:4px solid #4E7DF0;font-size:20px;line-height:1.5;font-weight:bold;color:#1F2D3D;">一、模板 JSON：样式归配置，数据归代码</h2>
+
+  <p style="margin:0 0 18px;font-size:17px;line-height:2.0;letter-spacing:0.5px;text-align:justify;">以前换一次版式就要动一次 Java 代码。现在把版式抽成一份模板 JSON，交给 <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">TemplateParser</code> 解析成 <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">PosterTemplate</code>，再用 <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">TemplateRenderer</code> 绑定数据，直接得到 <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">EasyPoster</code>。</p>
+
+  <p style="margin:0 0 8px;font-size:14px;line-height:1.6;color:#5B667A;font-weight:bold;">模板 JSON（节选）</p>
+  <pre style="margin:0 0 16px;padding:14px 16px;background:#0F172A;border-radius:8px;overflow-x:auto;font-size:13px;line-height:1.7;letter-spacing:0;text-align:left;"><code style="font-family:Menlo,Consolas,monospace;font-size:13px;color:#E2E8F0;background:none;padding:0;">{
+  "version": 1,
+  "width": 750,
+  "height": 1000,
+  "background": {
+    "type": "gradient",
+    "colors": ["#EAF2FF", "#FFFFFF"],
+    "direction": "TOP_BOTTOM"
+  },
+  "elements": [{
+    "type": "text",
+    "text": "欢迎 ${name}",
+    "fontSize": 44,
+    "position": {
+      "mode": "relative",
+      "anchor": "TOP_CENTER",
+      "margin": { "top": 80 }
+    }
+  }]
+}</code></pre>
+
+  <p style="margin:0 0 8px;font-size:14px;line-height:1.6;color:#5B667A;font-weight:bold;">Java 侧只负责填数据、出图</p>
+  <pre style="margin:0 0 18px;padding:14px 16px;background:#0F172A;border-radius:8px;overflow-x:auto;font-size:13px;line-height:1.7;letter-spacing:0;text-align:left;"><code style="font-family:Menlo,Consolas,monospace;font-size:13px;color:#E2E8F0;background:none;padding:0;">Map&lt;String, Object&gt; data = new HashMap&lt;&gt;();
+data.put("name", "easy-poster");
+
+PosterTemplate tpl =
+        new TemplateParser().parse(json);
+EasyPoster poster =
+        TemplateRenderer.toPoster(tpl, data);
+poster.asFile("png", "output/welcome.png");</code></pre>
+
+  <p style="margin:0 0 14px;font-size:17px;line-height:2.0;letter-spacing:0.5px;text-align:justify;color:#1F2D3D;font-weight:bold;">几个容易忽略的细节：</p>
+
+  <p style="margin:0 0 12px;padding-left:4px;font-size:16px;line-height:1.95;letter-spacing:0.3px;text-align:justify;"><span style="color:#4E7DF0;font-weight:bold;">•&nbsp;</span><strong style="color:#1F2D3D;">占位符</strong>：<code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">${key}</code> 整串替换；<code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">${user.name}</code> 按点号访问嵌套 Map；支持“欢迎 ${name}”这类局部拼接；想输出字面量 <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">${name}</code>，写成 <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">$${name}</code> 转义即可。</p>
+
+  <p style="margin:0 0 12px;padding-left:4px;font-size:16px;line-height:1.95;letter-spacing:0.3px;text-align:justify;"><span style="color:#4E7DF0;font-weight:bold;">•&nbsp;</span><strong style="color:#1F2D3D;">校验可调</strong>：默认严格模式，模板里多写一个字段就报错；可用 <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">strictKeys(false)</code> 关闭，并用 <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">MissingValuePolicy.EMPTY</code> 把缺失键替换为空串。</p>
+
+  <p style="margin:0 0 22px;padding-left:4px;font-size:16px;line-height:1.95;letter-spacing:0.3px;text-align:justify;"><span style="color:#4E7DF0;font-weight:bold;">•&nbsp;</span><strong style="color:#1F2D3D;">报错带路径</strong>：统一抛 <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">TemplateException</code>（继承自 <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">PosterException</code>），<code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">getPath()</code> 会给到字段路径，例如 <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">elements[2].spans[1].fontSize</code>，不用猜是哪一行。</p>
+
+  <p style="margin:0;text-align:center;"><img src="assets/01-template-basic.png" alt="模板 JSON 渲染样张" style="display:block;width:72%;height:auto;margin:0 auto;border-radius:8px;border:1px solid #EEF2F7;"></p>
+  <p style="margin:10px 0 26px;font-size:13px;line-height:1.65;color:#8A94A6;text-align:center;">▲ 模板渲染样张：渐变背景、圆形头像、富文本划线、二维码、虚线箭头与几何图形（750×1000）</p>
+
+  <p style="margin:0 0 18px;font-size:17px;line-height:2.0;letter-spacing:0.5px;text-align:justify;">模板覆盖 8 种基础元素（文本、图片、矩形、圆形、线段、二维码、五角星、正多边形）、4 种图表（柱状图、折线图、饼图、漏斗图），以及组合（compose）和平铺（repeat）元素。上面那张图里的头像、徽章、箭头线和二维码，都出自同一份模板。</p>
+
+  <!-- 二 -->
+  <h2 style="margin:38px 0 16px;padding-left:12px;border-left:4px solid #4E7DF0;font-size:20px;line-height:1.5;font-weight:bold;color:#1F2D3D;">二、输出管线：背景可配，PNG / JPG / PDF 任选</h2>
+
+  <p style="margin:0 0 18px;font-size:17px;line-height:2.0;letter-spacing:0.5px;text-align:justify;">新增的 <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">PosterOptions</code> 把画布尺寸、DPI 和背景一次配好：</p>
+
+  <pre style="margin:0 0 18px;padding:14px 16px;background:#0F172A;border-radius:8px;overflow-x:auto;font-size:13px;line-height:1.7;letter-spacing:0;text-align:left;"><code style="font-family:Menlo,Consolas,monospace;font-size:13px;color:#E2E8F0;background:none;padding:0;">PosterOptions options = PosterOptions.builder()
+        .size(750, 1334)
+        .dpi(150)
+        .background(Backgrounds.gradient(
+                Gradient.of(
+                        new String[]{"#EAF2FF", "#FFFFFF"},
+                        GradientDirection.TOP_BOTTOM)))
+        .build();
+
+EasyPoster poster = new EasyPoster(options);
+poster.asFile("jpg", "output/poster.jpg");
+byte[] pdf = poster.asBytes("pdf");</code></pre>
+
+  <p style="margin:0 0 12px;padding-left:4px;font-size:16px;line-height:1.95;letter-spacing:0.3px;text-align:justify;"><span style="color:#4E7DF0;font-weight:bold;">•&nbsp;</span><strong style="color:#1F2D3D;">背景五种</strong>：白色、透明、纯色、图片、渐变；图片背景支持 COVER、CONTAIN、TILE、FILL 四种填充模式。</p>
+  <p style="margin:0 0 12px;padding-left:4px;font-size:16px;line-height:1.95;letter-spacing:0.3px;text-align:justify;"><span style="color:#4E7DF0;font-weight:bold;">•&nbsp;</span><strong style="color:#1F2D3D;">输出三种</strong>：PNG、JPG/JPEG、PDF；<code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">asFile</code> 与 <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">asBytes</code> 都支持，格式名忽略大小写。</p>
+  <p style="margin:0 0 12px;padding-left:4px;font-size:16px;line-height:1.95;letter-spacing:0.3px;text-align:justify;"><span style="color:#4E7DF0;font-weight:bold;">•&nbsp;</span><strong style="color:#1F2D3D;">DPI 只影响 PDF</strong>：决定 PDF 的物理页面尺寸，不改变 PNG/JPG 的像素尺寸。</p>
+  <p style="margin:0 0 22px;padding-left:4px;font-size:16px;line-height:1.95;letter-spacing:0.3px;text-align:justify;"><span style="color:#4E7DF0;font-weight:bold;">•&nbsp;</span><strong style="color:#1F2D3D;">旧写法不变</strong>：<code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">new EasyPoster(750, 1334)</code>、<code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">asFile("png", ...)</code> 不用改，默认白底、96 DPI。</p>
+
+  <p style="margin:0;text-align:center;"><img src="assets/02-template-charts.png" alt="模板渲染的四种图表" style="display:block;width:86%;height:auto;margin:0 auto;border-radius:8px;border:1px solid #EEF2F7;"></p>
+  <p style="margin:10px 0 26px;font-size:13px;line-height:1.65;color:#8A94A6;text-align:center;">▲ 模板渲染的四种图表：柱状图、折线图、环形饼图、漏斗图</p>
+
+  <!-- 三 -->
+  <h2 style="margin:38px 0 16px;padding-left:12px;border-left:4px solid #4E7DF0;font-size:20px;line-height:1.5;font-weight:bold;color:#1F2D3D;">三、图形元素增强：把海报画得更好看</h2>
+
+  <p style="margin:0 0 18px;font-size:17px;line-height:2.0;letter-spacing:0.5px;text-align:justify;">模板解决“好不好改”，0.2.1 这轮更新解决“好不好看”。先看一张综合样张：</p>
+
+  <p style="margin:0;text-align:center;"><img src="assets/03-new-features-all.png" alt="新功能综合样张" style="display:block;width:100%;height:auto;margin:0 auto;border-radius:8px;border:1px solid #EEF2F7;"></p>
+  <p style="margin:10px 0 26px;font-size:13px;line-height:1.65;color:#8A94A6;text-align:center;">▲ 综合样张：虚线边框圆形、部分圆角径向渐变矩形、圆形裁剪图片、折线箭头、三种线型与旋转半透明矩形（800×600）</p>
+
+  <h3 style="margin:26px 0 12px;font-size:18px;line-height:1.5;font-weight:bold;color:#1F2D3D;">1. 形状、线段、图片共有</h3>
+  <p style="margin:0 0 18px;font-size:17px;line-height:2.0;letter-spacing:0.5px;text-align:justify;">圆形、矩形、线段、图片统一支持旋转（<code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">setRotate</code>）、透明度（<code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">setAlpha</code>）与阴影（<code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">setShadow</code>）；圆形和矩形的边框颜色可独立设置（<code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">setBorderColor</code>），边框支持虚线样式（<code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">LineStyle</code> 的 DASH、DOT、DASH_DOT）。</p>
+
+  <h3 style="margin:26px 0 12px;font-size:18px;line-height:1.5;font-weight:bold;color:#1F2D3D;">2. 矩形与渐变</h3>
+  <p style="margin:0 0 18px;font-size:17px;line-height:2.0;letter-spacing:0.5px;text-align:justify;">矩形新增四角独立圆角 <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">setCornerRadius(CornerRadius.of(40, 10, 40, 10))</code>，四个参数依次是左上、右上、右下、左下；渐变新增径向模式，在 <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">Gradient.of(...)</code> 后链式调用 <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">.radial()</code> 即可。</p>
+
+  <p style="margin:0;text-align:center;"><img src="assets/04-rect-corner-radius.png" alt="四角独立圆角示例" style="display:block;width:100%;height:auto;margin:0 auto;border-radius:8px;border:1px solid #EEF2F7;"></p>
+  <p style="margin:10px 0 26px;font-size:13px;line-height:1.65;color:#8A94A6;text-align:center;">▲ 四角独立圆角：左上/右下与右上/左下分别设置不同半径</p>
+
+  <h3 style="margin:26px 0 12px;font-size:18px;line-height:1.5;font-weight:bold;color:#1F2D3D;">3. 线段</h3>
+  <p style="margin:0 0 18px;font-size:17px;line-height:2.0;letter-spacing:0.5px;text-align:justify;">支持箭头（<code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">ArrowDirection</code> 的 START、END、BOTH，可配 <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">setArrowSize</code>）、折线（构造时传入 <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">List&lt;Point&gt;</code>）、端点样式（<code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">LineCap</code> 的 BUTT、ROUND、SQUARE）、渐变着色，以及自定义虚线 <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">setDashPattern(new float[]{15, 5, 3, 5})</code>。</p>
+
+  <p style="margin:0;text-align:center;"><img src="assets/05-line-arrow.png" alt="线段箭头示例" style="display:block;width:100%;height:auto;margin:0 auto;border-radius:8px;border:1px solid #EEF2F7;"></p>
+  <p style="margin:10px 0 26px;font-size:13px;line-height:1.65;color:#8A94A6;text-align:center;">▲ 箭头线：分别演示 END、START、BOTH 三种方向与斜线箭头</p>
+
+  <h3 style="margin:26px 0 12px;font-size:18px;line-height:1.5;font-weight:bold;color:#1F2D3D;">4. 图片</h3>
+  <p style="margin:0 0 18px;font-size:17px;line-height:2.0;letter-spacing:0.5px;text-align:justify;">新增 <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">setClipCircle()</code> 圆形裁剪、<code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">setClipRoundedRect(radius)</code> 圆角矩形裁剪、边框（<code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">setBorderSize</code> / <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">setBorderColor</code>）与渐变蒙层 <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">setOverlayGradient(...)</code>。旋转改为渲染阶段变换，不再修改原始 <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">BufferedImage</code>，同一张原图可以放心复用。</p>
+
+  <p style="margin:0;text-align:center;"><img src="assets/07-image-clip.png" alt="图片裁剪示例" style="display:block;width:100%;height:auto;margin:0 auto;border-radius:8px;border:1px solid #EEF2F7;"></p>
+  <p style="margin:10px 0 22px;font-size:13px;line-height:1.65;color:#8A94A6;text-align:center;">▲ 同一张原图：圆形裁剪、圆角矩形裁剪与原始效果对比</p>
+
+  <p style="margin:0;text-align:center;"><img src="assets/06-image-border-overlay.png" alt="图片边框与渐变蒙层示例" style="display:block;width:100%;height:auto;margin:0 auto;border-radius:8px;border:1px solid #EEF2F7;"></p>
+  <p style="margin:10px 0 26px;font-size:13px;line-height:1.65;color:#8A94A6;text-align:center;">▲ 左：圆形裁剪 + 红色边框；右：蓝色边框 + 自上而下渐变蒙层</p>
+
+  <!-- 四 -->
+  <h2 style="margin:38px 0 16px;padding-left:12px;border-left:4px solid #4E7DF0;font-size:20px;line-height:1.5;font-weight:bold;color:#1F2D3D;">四、反向导出：老代码也能变成模板</h2>
+
+  <p style="margin:0 0 18px;font-size:17px;line-height:2.0;letter-spacing:0.5px;text-align:justify;">如果项目里已经积累了大量 <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">addTextElement</code>、<code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">addRectangleElement</code> 的老代码，<code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">PosterSerializer</code> 可以把画板反向导出成模板 JSON：</p>
+
+  <pre style="margin:0 0 18px;padding:14px 16px;background:#0F172A;border-radius:8px;overflow-x:auto;font-size:13px;line-height:1.7;letter-spacing:0;text-align:left;"><code style="font-family:Menlo,Consolas,monospace;font-size:13px;color:#E2E8F0;background:none;padding:0;">String json = PosterSerializer.toJson(poster);
+
+PosterTemplate tpl = PosterSerializer.serialize(
+        poster.getElements(), poster.getOptions());</code></pre>
+
+  <p style="margin:0 0 18px;font-size:17px;line-height:2.0;letter-spacing:0.5px;text-align:justify;">目前支持导出文本、图片、矩形、圆形、线段、二维码、五角星、正多边形；图表、compose、repeat 暂不支持，遇到会抛 <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">PosterException</code>。另外，图片元素必须保留来源（通过地址/文件构造，或由模板解析得到）；alpha 为 1、rotate 为 0 以及空的定位、渐变、阴影不会输出，导出的 JSON 会更精简。</p>
+
+  <!-- 五 -->
+  <h2 style="margin:38px 0 16px;padding-left:12px;border-left:4px solid #4E7DF0;font-size:20px;line-height:1.5;font-weight:bold;color:#1F2D3D;">五、升级前，这几条限制要看清</h2>
+
+  <p style="margin:0 0 12px;padding-left:4px;font-size:16px;line-height:1.95;letter-spacing:0.3px;text-align:justify;"><span style="color:#4E7DF0;font-weight:bold;">•&nbsp;</span>只做原有绘图、不碰模板和 PDF：无需新增依赖；用到模板或 PDF 时再引入 Jackson 2.17.2 与 PDFBox 2.0.31。</p>
+  <p style="margin:0 0 12px;padding-left:4px;font-size:16px;line-height:1.95;letter-spacing:0.3px;text-align:justify;"><span style="color:#4E7DF0;font-weight:bold;">•&nbsp;</span>PDF 目前是位图嵌入，不是矢量内容。</p>
+  <p style="margin:0 0 12px;padding-left:4px;font-size:16px;line-height:1.95;letter-spacing:0.3px;text-align:justify;"><span style="color:#4E7DF0;font-weight:bold;">•&nbsp;</span>模板校验是 fail-fast，一次只报第一个错误。</p>
+  <p style="margin:0 0 22px;padding-left:4px;font-size:16px;line-height:1.95;letter-spacing:0.3px;text-align:justify;"><span style="color:#4E7DF0;font-weight:bold;">•&nbsp;</span>线段使用画布绝对坐标，忽略 <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">position</code>；二维码目前忽略 <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">rotate</code> 与 <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">shadow</code>。</p>
+
+  <!-- 结尾 -->
+  <h2 style="margin:38px 0 16px;padding-left:12px;border-left:4px solid #4E7DF0;font-size:20px;line-height:1.5;font-weight:bold;color:#1F2D3D;">写在最后</h2>
+
+  <p style="margin:0 0 18px;font-size:17px;line-height:2.0;letter-spacing:0.5px;text-align:justify;">对后端来说，easy-poster 0.3.0 最实用的变化不是多了几个图形，而是把“海报长什么样”从代码里挪进了配置：运营改文案、换配色、调节日氛围，改模板 JSON 就行；后端只负责把数据填进 Map，出 PNG、JPG 还是 PDF，一行参数的事。</p>
+
+  <p style="margin:0 0 18px;font-size:17px;line-height:2.0;letter-spacing:0.5px;text-align:justify;">邀请函、活动海报、设备二维码、培训证书、数据周报长图……这类“样式稳定、内容常变”的图，都很适合用它来生成。</p>
+
+  <p style="margin:0 0 18px;font-size:17px;line-height:2.0;letter-spacing:0.5px;text-align:justify;"><strong style="color:#1F2D3D;">你最希望 easy-poster 下个版本补什么？容器布局、图片滤镜，还是矢量 PDF？欢迎在评论区聊聊。</strong></p>
+
+  <p style="margin:0 0 26px;font-size:17px;line-height:2.0;letter-spacing:0.5px;text-align:justify;">项目已开源（Apache 2.0），GitHub / Gitee 搜索 easy-poster。模板字段说明见 <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">docs/template-schema.md</code>，升级说明见 <code style="font-family:Menlo,Consolas,monospace;font-size:14px;background:#F2F5FA;color:#2B5FD9;padding:2px 5px;border-radius:4px;">upgrade/v0.3.0.md</code>。</p>
+
+  <section style="margin:0;padding:18px 18px 16px;background:#F5F8FF;border-radius:10px;border:1px solid #E3ECFF;">
+    <p style="margin:0 0 8px;font-size:15px;line-height:1.7;color:#1F2D3D;font-weight:bold;">互动话题</p>
+    <p style="margin:0;font-size:15px;line-height:1.8;color:#4A5568;">你的项目里有没有“生成邀请函 / 设备二维码 / 证书 / 数据长图”的需求？现在是怎么实现的？欢迎留言说说你的场景。</p>
+  </section>
+
+</div>
+</body>
+</html>

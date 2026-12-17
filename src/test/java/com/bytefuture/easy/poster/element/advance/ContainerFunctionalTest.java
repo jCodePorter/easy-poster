@@ -102,7 +102,7 @@ public class ContainerFunctionalTest {
     }
 
     @Test
-    public void testAlphaAndRotateUseOffscreenLayer() {
+    public void testAlphaAndRotateRendering() {
         EasyPoster poster = new EasyPoster(300, 300);
         ContainerElement<?> container = ContainerElement.of(160, 80)
                 .setColor(Color.RED)

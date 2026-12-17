@@ -1,6 +1,7 @@
 package com.bytefuture.easy.poster.element.basic.text.style;
 
 import com.bytefuture.easy.poster.element.basic.TextElement;
+import com.bytefuture.easy.poster.font.FontResolver;
 import com.bytefuture.easy.poster.model.Config;
 import com.bytefuture.easy.poster.model.PosterContext;
 import com.bytefuture.easy.poster.model.TextSpan;
@@ -37,13 +38,26 @@ public class TextStyleResolver {
      * @return 样式解析结果
      */
     public ResolvedStyleContext resolve(TextElement element, PosterContext context) {
-        TextBlockStyle blockStyle = element.getBlockStyle();
+        return resolve(element, context, element.getBlockStyle());
+    }
+
+    /**
+     * 使用指定块级样式执行完整的样式解析流程
+     * 用于布局阶段基于样式快照解析，避免修改元素持有的样式
+     *
+     * @param element    文本元素
+     * @param context    海报上下文
+     * @param blockStyle 块级样式快照
+     * @return 样式解析结果
+     */
+    public ResolvedStyleContext resolve(TextElement element, PosterContext context, TextBlockStyle blockStyle) {
         // 解析基础字体样式
         Font baseFont = resolveBaseFont(blockStyle, context.getConfig());
         // 解析默认颜色
         Color defaultColor = resolveDefaultColor(blockStyle, context.getConfig());
         // 解析运行时文本样式
-        List<ResolvedTextSpan> runs = resolveTextSpan(element.getTextSpans(), blockStyle, baseFont, defaultColor);
+        List<ResolvedTextSpan> runs = resolveTextSpan(element.getTextSpans(), blockStyle, baseFont,
+                defaultColor, context.getConfig());
         return new ResolvedStyleContext(baseFont, defaultColor, runs, blockStyle);
     }
 
@@ -59,10 +73,13 @@ public class TextStyleResolver {
         if (blockStyle.getFont() != null) {
             return blockStyle.getFont();
         }
-        String fontName = blockStyle.getFontName() != null ? blockStyle.getFontName() : globalConfig.getFontName();
-        int fontStyle = blockStyle.getFontStyle() != null ? blockStyle.getFontStyle() : globalConfig.getFontStyle();
-        int fontSize = blockStyle.getFontSize() != null ? blockStyle.getFontSize() : globalConfig.getFontSize();
-        return new Font(fontName, fontStyle, fontSize);
+        String fontName = blockStyle.getFontName() != null ? blockStyle.getFontName()
+                : globalConfig != null ? globalConfig.getFontName() : null;
+        int fontStyle = blockStyle.getFontStyle() != null ? blockStyle.getFontStyle()
+                : globalConfig != null ? globalConfig.getFontStyle() : Font.PLAIN;
+        int fontSize = blockStyle.getFontSize() != null ? blockStyle.getFontSize()
+                : globalConfig != null ? globalConfig.getFontSize() : 12;
+        return FontResolver.resolve(fontName, fontStyle, fontSize, globalConfig);
     }
 
     /**
@@ -94,12 +111,27 @@ public class TextStyleResolver {
      */
     public List<ResolvedTextSpan> resolveTextSpan(List<TextSpan> spans, TextBlockStyle blockStyle,
                                                   Font baseFont, Color defaultColor) {
+        return resolveTextSpan(spans, blockStyle, baseFont, defaultColor, null);
+    }
+
+    /**
+     * 批量解析文本片段为运行单元，支持字体目录与回退链解析
+     *
+     * @param spans        原始文本片段集合
+     * @param blockStyle   文本块样式
+     * @param baseFont     解析得到的基础字体
+     * @param defaultColor 解析得到的默认颜色
+     * @param globalConfig 全局配置
+     * @return 解析后的文本呈现最终的样式
+     */
+    public List<ResolvedTextSpan> resolveTextSpan(List<TextSpan> spans, TextBlockStyle blockStyle,
+                                                  Font baseFont, Color defaultColor, Config globalConfig) {
         if (spans.isEmpty()) {
             return Collections.emptyList();
         }
 
         return spans.stream()
-                .map(span -> resolve(span, blockStyle, baseFont, defaultColor))
+                .map(span -> resolve(span, blockStyle, baseFont, defaultColor, globalConfig))
                 .collect(Collectors.toList());
     }
 
@@ -117,11 +149,13 @@ public class TextStyleResolver {
      * @param blockStyle   块级默认样式
      * @param baseFont     基础字体
      * @param defaultColor 默认颜色
+     * @param globalConfig 全局配置
      * @return 已解析的文本运行段
      */
-    private ResolvedTextSpan resolve(TextSpan span, TextBlockStyle blockStyle, Font baseFont, Color defaultColor) {
+    private ResolvedTextSpan resolve(TextSpan span, TextBlockStyle blockStyle, Font baseFont,
+                                     Color defaultColor, Config globalConfig) {
         BaseTextStyle spanStyle = span.getSpanStyle();
-        String fontName = firstNonNull(spanStyle.getFontName(), blockStyle.getFontName(), baseFont.getFamily());
+        String spanFontName = spanStyle.getFontName();
         int fontStyle = firstNonNull(spanStyle.getFontStyle(), blockStyle.getFontStyle(), baseFont.getStyle());
         int fontSize = firstNonNull(spanStyle.getFontSize(), blockStyle.getFontSize(), baseFont.getSize());
         Color color = firstNonNull(spanStyle.getColor(), blockStyle.getColor(), defaultColor);
@@ -133,8 +167,14 @@ public class TextStyleResolver {
         Color backgroundColor = spanStyle.getBackgroundColor();
         int backgroundPadding = firstNonNull(spanStyle.getBackgroundPadding(), 2);
         int backgroundRadius = firstNonNull(spanStyle.getBackgroundRadius(), 0);
+        Font spanFont;
+        if (spanFontName != null && !spanFontName.trim().isEmpty()) {
+            spanFont = FontResolver.resolve(spanFontName, fontStyle, fontSize, globalConfig);
+        } else {
+            spanFont = baseFont.deriveFont(fontStyle, (float) fontSize);
+        }
         return new ResolvedTextSpan(span.getText(),
-                new ResolvedTextStyle(new Font(fontName, fontStyle, fontSize), color, spanColorOverride,
+                new ResolvedTextStyle(spanFont, color, spanColorOverride,
                         underline, strikeThrough,
                         letterSpacing, backgroundColor, backgroundPadding, backgroundRadius));
     }

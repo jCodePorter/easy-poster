@@ -8,6 +8,8 @@ import com.bytefuture.easy.poster.geometry.Point;
 import com.bytefuture.easy.poster.model.ColumnDirection;
 import com.bytefuture.easy.poster.model.Gradient;
 import com.bytefuture.easy.poster.model.PosterContext;
+import com.bytefuture.easy.poster.model.Shadow;
+import com.bytefuture.easy.poster.model.TextStroke;
 
 import java.awt.*;
 import java.awt.font.TextAttribute;
@@ -23,6 +25,11 @@ import java.text.AttributedString;
 public class VerticalTextRenderer {
 
     /**
+     * 阴影与描边效果渲染器
+     */
+    private final TextEffectRenderer effectRenderer = new TextEffectRenderer();
+
+    /**
      * 将竖排布局结果绘制到当前画布
      *
      * @param context         海报上下文
@@ -35,6 +42,25 @@ public class VerticalTextRenderer {
      */
     public Point render(PosterContext context, Dimension dimension, VerticalTextLayoutResult layout,
                         int rotate, Gradient gradient, ColumnDirection columnDirection) {
+        return render(context, dimension, layout, rotate, gradient, columnDirection, null, null);
+    }
+
+    /**
+     * 将竖排布局结果绘制到当前画布，支持阴影与描边效果
+     *
+     * @param context         海报上下文
+     * @param dimension       元素尺寸
+     * @param layout          竖排布局结果
+     * @param rotate          旋转角度
+     * @param gradient        文本块级渐变
+     * @param columnDirection 列方向
+     * @param shadow          文本阴影
+     * @param stroke          文本描边
+     * @return 文本绘制起点
+     */
+    public Point render(PosterContext context, Dimension dimension, VerticalTextLayoutResult layout,
+                        int rotate, Gradient gradient, ColumnDirection columnDirection,
+                        Shadow shadow, TextStroke stroke) {
         Graphics2D graphics = context.getGraphics();
         AffineTransform original = graphics.getTransform();
         Paint originalPaint = graphics.getPaint();
@@ -44,6 +70,16 @@ public class VerticalTextRenderer {
             double centerX = dimension.getPoint().getX() + dimension.getWidth() / 2.0d;
             double centerY = dimension.getPoint().getY() + dimension.getHeight() / 2.0d;
             graphics.rotate(Math.toRadians(rotate), centerX, centerY);
+        }
+
+        if (shadow != null || stroke != null) {
+            effectRenderer.renderVertical(graphics, dimension, layout, gradient, shadow, stroke, columnDirection);
+            if (rotate != 0) {
+                graphics.setTransform(original);
+            }
+            graphics.setPaint(originalPaint);
+            graphics.setColor(originalColor);
+            return dimension.getPoint();
         }
 
         int startX = dimension.getPoint().getX();

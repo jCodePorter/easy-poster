@@ -1,6 +1,7 @@
 package com.bytefuture.easy.poster.element.basic.text.pipeline;
 
 import com.bytefuture.easy.poster.element.basic.TextElement;
+import com.bytefuture.easy.poster.element.basic.text.layout.TextAutoFitter;
 import com.bytefuture.easy.poster.element.basic.text.layout.TextLayoutEngine;
 import com.bytefuture.easy.poster.element.basic.text.layout.TextLayoutResult;
 import com.bytefuture.easy.poster.element.basic.text.layout.VerticalTextLayoutEngine;
@@ -9,13 +10,17 @@ import com.bytefuture.easy.poster.element.basic.text.render.HorizontalTextRender
 import com.bytefuture.easy.poster.element.basic.text.render.VerticalTextRenderer;
 import com.bytefuture.easy.poster.element.basic.text.style.ResolvedStyleContext;
 import com.bytefuture.easy.poster.element.basic.text.style.ResolvedTextSpan;
+import com.bytefuture.easy.poster.element.basic.text.style.TextBlockStyle;
 import com.bytefuture.easy.poster.element.basic.text.style.TextStyleResolver;
+import com.bytefuture.easy.poster.exception.PosterException;
 import com.bytefuture.easy.poster.geometry.Dimension;
 import com.bytefuture.easy.poster.geometry.Point;
 import com.bytefuture.easy.poster.geometry.Position;
 import com.bytefuture.easy.poster.model.ColumnDirection;
 import com.bytefuture.easy.poster.model.Gradient;
 import com.bytefuture.easy.poster.model.PosterContext;
+import com.bytefuture.easy.poster.model.Shadow;
+import com.bytefuture.easy.poster.model.TextStroke;
 import com.bytefuture.easy.poster.model.WritingMode;
 
 import java.awt.*;
@@ -57,6 +62,11 @@ public class TextPipeline {
     private final VerticalTextRenderer verticalRenderer = new VerticalTextRenderer();
 
     /**
+     * 多行自适应字号搜索器
+     */
+    private final TextAutoFitter autoFitter = new TextAutoFitter();
+
+    /**
      * 执行样式解析 + 布局计算流程
      *
      * @param element      文本元素
@@ -68,18 +78,50 @@ public class TextPipeline {
      */
     public Object resolveLayout(TextElement element, Position position,
                                 PosterContext context, int posterWidth, int posterHeight) {
-        // 1. 样式解析
-        ResolvedStyleContext styleContext = styleResolver.resolve(element, context);
-
-        // 2. 自适应文本大小调整（仅单 TextSpan 横排文本）
-        styleContext = applyAutoFit(styleContext, context.getGraphics());
-
-        // 3. 布局计算（根据书写模式选择引擎）
-        WritingMode writingMode = element.getBlockStyle().getWritingMode();
-        if (writingMode == WritingMode.VERTICAL) {
-            return verticalLayoutEngine.layout(styleContext, position, context.getGraphics(), posterWidth, posterHeight);
+        TextBlockStyle originalStyle = element.getBlockStyle();
+        if (originalStyle.getWritingMode() == WritingMode.VERTICAL
+                && (originalStyle.getWidth() != null || originalStyle.getHeight() != null
+                || originalStyle.getAutoFitTargetHeight() != null)) {
+            throw new PosterException("width, height and autoFit targetHeight are only supported for horizontal text");
         }
-        return layoutEngine.layout(styleContext, position, context.getGraphics(), posterWidth, posterHeight);
+
+        // 使用样式快照解析，避免自适应等流程修改元素持有的样式
+        TextBlockStyle style = originalStyle.copy();
+        ResolvedStyleContext styleContext = styleResolver.resolve(element, context, style);
+        Graphics2D graphics = context.getGraphics();
+
+        Integer boxWidth = style.getWidth();
+        Integer boxHeight = style.getHeight();
+        Integer wrapWidthOverride = null;
+
+        // 1. 自适应文本大小调整
+        if (style.isAutoFitText()) {
+            if (style.getAutoFitTargetHeight() != null) {
+                int targetWidth = style.getAutoFitTargetWidth();
+                int targetHeight = style.getAutoFitTargetHeight();
+                boxWidth = boxWidth == null ? targetWidth : boxWidth;
+                boxHeight = boxHeight == null ? targetHeight : boxHeight;
+                int fitWidth = Math.min(boxWidth, targetWidth);
+                if (style.getMaxTextWidth() > 0) {
+                    fitWidth = Math.min(fitWidth, style.getMaxTextWidth());
+                }
+                int fitHeight = Math.min(boxHeight, targetHeight);
+                TextAutoFitter.FitResult fitResult = autoFitter.fit(graphics, styleContext,
+                        fitWidth, fitHeight, style.getAutoFitMinFontSize());
+                styleContext = fitResult.getStyleContext();
+                wrapWidthOverride = fitWidth;
+            } else {
+                styleContext = applyAutoFit(styleContext, graphics);
+            }
+        }
+
+        // 2. 布局计算（根据书写模式选择引擎）
+        WritingMode writingMode = style.getWritingMode();
+        if (writingMode == WritingMode.VERTICAL) {
+            return verticalLayoutEngine.layout(styleContext, position, graphics, posterWidth, posterHeight);
+        }
+        return layoutEngine.layout(styleContext, position, graphics, posterWidth, posterHeight,
+                boxWidth, boxHeight, wrapWidthOverride);
     }
 
     /**
@@ -108,7 +150,25 @@ public class TextPipeline {
      */
     public Point render(PosterContext context, Dimension dimension,
                         TextLayoutResult layout, int rotate, Gradient gradient) {
-        return renderer.render(context, dimension, layout, rotate, gradient);
+        return render(context, dimension, layout, rotate, gradient, null, null);
+    }
+
+    /**
+     * 执行横排渲染绘制流程，支持阴影与描边效果
+     *
+     * @param context   海报上下文
+     * @param dimension 元素尺寸
+     * @param layout    布局结果
+     * @param rotate    旋转角度
+     * @param gradient  渐变色
+     * @param shadow    文本阴影
+     * @param stroke    文本描边
+     * @return 绘制起点
+     */
+    public Point render(PosterContext context, Dimension dimension,
+                        TextLayoutResult layout, int rotate, Gradient gradient,
+                        Shadow shadow, TextStroke stroke) {
+        return renderer.render(context, dimension, layout, rotate, gradient, shadow, stroke);
     }
 
     /**
@@ -125,7 +185,27 @@ public class TextPipeline {
     public Point renderVertical(PosterContext context, Dimension dimension,
                                 VerticalTextLayoutResult layout, int rotate, Gradient gradient,
                                 ColumnDirection columnDirection) {
-        return verticalRenderer.render(context, dimension, layout, rotate, gradient, columnDirection);
+        return renderVertical(context, dimension, layout, rotate, gradient, columnDirection, null, null);
+    }
+
+    /**
+     * 执行竖排渲染绘制流程，支持阴影与描边效果
+     *
+     * @param context         海报上下文
+     * @param dimension       元素尺寸
+     * @param layout          竖排布局结果
+     * @param rotate          旋转角度
+     * @param gradient        渐变色
+     * @param columnDirection 列方向
+     * @param shadow          文本阴影
+     * @param stroke          文本描边
+     * @return 绘制起点
+     */
+    public Point renderVertical(PosterContext context, Dimension dimension,
+                                VerticalTextLayoutResult layout, int rotate, Gradient gradient,
+                                ColumnDirection columnDirection, Shadow shadow, TextStroke stroke) {
+        return verticalRenderer.render(context, dimension, layout, rotate, gradient,
+                columnDirection, shadow, stroke);
     }
 
     /**
@@ -176,7 +256,7 @@ public class TextPipeline {
         optimalFontSize = Math.max(optimalFontSize, minFontSize);
 
         // 重新测量调整后的文本宽度
-        Font adjustedFont = new Font(currentFont.getFamily(), currentFont.getStyle(), optimalFontSize);
+        Font adjustedFont = currentFont.deriveFont((float) optimalFontSize);
         FontMetrics adjustedFm = graphics.getFontMetrics(adjustedFont);
         Rectangle2D adjustedBounds = adjustedFm.getStringBounds(text, graphics);
         int adjustedWidth = (int) adjustedBounds.getWidth();
@@ -186,7 +266,7 @@ public class TextPipeline {
             styleContext.getBlockStyle().setMaxTextWidth(targetWidth);
         }
 
-        // 更新块级字体大小
+        // 更新快照块级字体大小，不修改元素原始样式
         styleContext.getBlockStyle().setFontSize(optimalFontSize);
 
         // 构造调整后的新 ResolvedTextSpan（保留原样式属性，仅替换字体）

@@ -1,0 +1,12 @@
+EasyPoster Test Fonts
+Copyright (c) 2026 biaoy
+
+The font files EasyPosterTestSans.ttf and EasyPosterTestBlock.ttf in this
+directory are dedicated to the public domain under CC0 1.0 Universal.
+
+To the extent possible under law, the author has waived all copyright and
+related or neighboring rights to these font files. This work is published
+from China.
+
+You should have received a copy of the CC0 legal code along with this work.
+If not, see <https://creativecommons.org/publicdomain/zero/1.0/legalcode>.

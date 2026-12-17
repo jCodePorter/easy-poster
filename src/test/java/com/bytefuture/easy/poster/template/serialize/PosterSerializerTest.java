@@ -5,6 +5,7 @@ import com.bytefuture.easy.poster.element.advance.FlexContainer;
 import com.bytefuture.easy.poster.element.basic.ImageElement;
 import com.bytefuture.easy.poster.element.basic.RectangleElement;
 import com.bytefuture.easy.poster.element.basic.TextElement;
+import com.bytefuture.easy.poster.element.basic.text.style.LineBreakStrategy;
 import com.bytefuture.easy.poster.element.chart.BarChartElement;
 import com.bytefuture.easy.poster.exception.PosterException;
 import com.bytefuture.easy.poster.geometry.AbsolutePosition;
@@ -93,6 +94,76 @@ public class PosterSerializerTest {
         assertFalse(json.contains("\"position\""));
         assertFalse(json.contains("\"gradient\""));
         assertFalse(json.contains("\"shadow\""));
+        assertFalse(json.contains("\"stroke\""));
+        assertFalse(json.contains("\"autoFit\""));
+        assertFalse(json.contains("\"lineBreakStrategy\""));
+        com.bytefuture.easy.poster.template.ElementNode textNode =
+                new TemplateParser().parse(json).getElements().get(0);
+        assertFalse(textNode.getProperties().containsKey("width"));
+        assertFalse(textNode.getProperties().containsKey("height"));
+        assertFalse(textNode.getProperties().containsKey("stroke"));
+        assertFalse(textNode.getProperties().containsKey("autoFit"));
+    }
+
+    @Test
+    public void testEnhancedTextExportAndRoundTrip() {
+        EasyPoster poster = new EasyPoster(560, 300);
+        TextElement box = new TextElement("文本导出往返测试")
+                .setFontName("Dialog")
+                .setFontSize(26)
+                .setLineHeight(32)
+                .setWidth(280)
+                .setHeight(110)
+                .setTextAlign(com.bytefuture.easy.poster.model.TextAlign.CENTER)
+                .setVerticalAlign(com.bytefuture.easy.poster.model.VerticalAlign.CENTER)
+                .setTextOverflow(com.bytefuture.easy.poster.element.basic.text.style.TextOverflow.ELLIPSIS)
+                .setColor("#1F2D3D")
+                .setTextStroke("#FFFFFF", 3)
+                .setShadow(com.bytefuture.easy.poster.model.Shadow.of("#66000000", 3, 4, 5))
+                .setLineBreakStrategy(LineBreakStrategy.KNUTH_PLASS)
+                .setPosition(AbsolutePosition.of(Point.of(20, 20)));
+        poster.addElement(box);
+
+        TextElement autoFit = new TextElement("宽高自适应多行文本内容")
+                .setFontName("Dialog")
+                .setFontSize(34)
+                .setLineHeight(38)
+                .setTextAlign(com.bytefuture.easy.poster.model.TextAlign.CENTER)
+                .setColor("#1E3A8A")
+                .setAutoFitText(200, 110, 12)
+                .setPosition(AbsolutePosition.of(Point.of(320, 20)));
+        poster.addElement(autoFit);
+
+        String json = PosterSerializer.toJson(poster);
+        assertTrue(json.contains("\"width\":280"));
+        assertTrue(json.contains("\"height\":110"));
+        assertTrue(json.contains("\"stroke\":{\"color\":\"#FFFFFF\",\"width\":3}"));
+        assertTrue(json.contains("\"targetWidth\":200"));
+        assertTrue(json.contains("\"targetHeight\":110"));
+        assertTrue(json.contains("\"minFontSize\":12"));
+        assertTrue(json.contains("\"lineBreakStrategy\":\"KNUTH_PLASS\""));
+
+        PosterTemplate template = new TemplateParser().parse(json);
+        EasyPoster restored = TemplateRenderer.toPoster(template, null);
+        BufferedImage expected = poster.asImage();
+        BufferedImage actual = restored.asImage();
+        assertEquals(expected.getWidth(), actual.getWidth());
+        assertEquals(expected.getHeight(), actual.getHeight());
+        for (int x = 0; x < expected.getWidth(); x++) {
+            for (int y = 0; y < expected.getHeight(); y++) {
+                assertEquals("pixel mismatch at " + x + "," + y,
+                        expected.getRGB(x, y), actual.getRGB(x, y));
+            }
+        }
+
+        TextElement restoredBox = (TextElement) restored.getElements().get(0);
+        assertEquals(Integer.valueOf(280), restoredBox.getBlockStyle().getWidth());
+        assertEquals(Integer.valueOf(110), restoredBox.getBlockStyle().getHeight());
+        assertEquals(3, restoredBox.getBlockStyle().getStroke().getWidth());
+        assertEquals(LineBreakStrategy.KNUTH_PLASS,
+                restoredBox.getBlockStyle().getLineBreakStrategy());
+        TextElement restoredAutoFit = (TextElement) restored.getElements().get(1);
+        assertEquals(Integer.valueOf(110), restoredAutoFit.getBlockStyle().getAutoFitTargetHeight());
     }
 
     @Test

@@ -1,0 +1,164 @@
+easy-poster 0.3.0 发布：用一份 JSON 模板，把海报画成 PNG、JPG 和 PDF
+
+运营在群里甩来一句：“海报上的价格改成 99，再加一行活动时间，下午三点前要。”
+
+如果你用 Java 代码画海报，这句话往往意味着：翻常量、改坐标、重新打包、发版、重启服务。
+
+easy-poster 0.3.0 想解决的，就是这件事。
+
+easy-poster 是一个用 Java 画海报的开源工具（Apache 2.0）：先建一张画板，再往上放文本、图片、矩形、圆形、线段、二维码、图表等元素。这次更新分两块：0.3.0 带来模板化与输出管线；0.2.1 带来一轮图形元素增强。挑重点说。
+
+
+一、模板 JSON：样式归配置，数据归代码
+
+以前换一次版式就要动一次 Java 代码。现在把版式抽成一份模板 JSON，交给 TemplateParser 解析成 PosterTemplate，再用 TemplateRenderer 绑定数据，直接得到 EasyPoster。
+
+模板 JSON（节选）：
+
+{
+  "version": 1,
+  "width": 750,
+  "height": 1000,
+  "background": {
+    "type": "gradient",
+    "colors": ["#EAF2FF", "#FFFFFF"],
+    "direction": "TOP_BOTTOM"
+  },
+  "elements": [{
+    "type": "text",
+    "text": "欢迎 ${name}",
+    "fontSize": 44,
+    "position": {
+      "mode": "relative",
+      "anchor": "TOP_CENTER",
+      "margin": { "top": 80 }
+    }
+  }]
+}
+
+Java 侧只负责填数据、出图：
+
+Map<String, Object> data = new HashMap<>();
+data.put("name", "easy-poster");
+
+PosterTemplate tpl = new TemplateParser().parse(json);
+EasyPoster poster = TemplateRenderer.toPoster(tpl, data);
+poster.asFile("png", "output/welcome.png");
+
+几个容易忽略的细节：
+
+占位符：${key} 整串替换；${user.name} 按点号访问嵌套 Map；支持“欢迎 ${name}”这类局部拼接；想输出字面量 ${name}，写成 $${name} 转义即可。
+
+校验可调：默认严格模式，模板里多写一个字段就报错；可用 strictKeys(false) 关闭，并用 MissingValuePolicy.EMPTY 把缺失键替换为空串。
+
+报错带路径：统一抛 TemplateException（继承自 PosterException），getPath() 会给到字段路径，例如 elements[2].spans[1].fontSize，不用猜是哪一行。
+
+配图1：模板渲染样张（assets/01-template-basic.png）——渐变背景、圆形头像、富文本划线、二维码、虚线箭头与几何图形，750×1000。
+
+模板覆盖 8 种基础元素（文本、图片、矩形、圆形、线段、二维码、五角星、正多边形）、4 种图表（柱状图、折线图、饼图、漏斗图），以及组合（compose）和平铺（repeat）元素。上面那张图里的头像、徽章、箭头线和二维码，都出自同一份模板。
+
+
+二、输出管线：背景可配，PNG / JPG / PDF 任选
+
+新增的 PosterOptions 把画布尺寸、DPI 和背景一次配好：
+
+PosterOptions options = PosterOptions.builder()
+        .size(750, 1334)
+        .dpi(150)
+        .background(Backgrounds.gradient(
+                Gradient.of(
+                        new String[]{"#EAF2FF", "#FFFFFF"},
+                        GradientDirection.TOP_BOTTOM)))
+        .build();
+
+EasyPoster poster = new EasyPoster(options);
+poster.asFile("jpg", "output/poster.jpg");
+byte[] pdf = poster.asBytes("pdf");
+
+背景五种：白色、透明、纯色、图片、渐变；图片背景支持 COVER、CONTAIN、TILE、FILL 四种填充模式。
+
+输出三种：PNG、JPG/JPEG、PDF；asFile 与 asBytes 都支持，格式名忽略大小写。
+
+DPI 只影响 PDF：决定 PDF 的物理页面尺寸，不改变 PNG/JPG 的像素尺寸。
+
+旧写法不变：new EasyPoster(750, 1334)、asFile("png", ...) 不用改，默认白底、96 DPI。
+
+配图2：模板渲染的四种图表（assets/02-template-charts.png）——柱状图、折线图、环形饼图、漏斗图。
+
+
+三、图形元素增强：把海报画得更好看
+
+模板解决“好不好改”，0.2.1 这轮更新解决“好不好看”。先看一张综合样张：
+
+配图3：综合样张（assets/03-new-features-all.png）——虚线边框圆形、部分圆角径向渐变矩形、圆形裁剪图片、折线箭头、三种线型与旋转半透明矩形，800×600。
+
+1. 形状、线段、图片共有
+
+圆形、矩形、线段、图片统一支持旋转（setRotate）、透明度（setAlpha）与阴影（setShadow）；圆形和矩形的边框颜色可独立设置（setBorderColor），边框支持虚线样式（LineStyle 的 DASH、DOT、DASH_DOT）。
+
+2. 矩形与渐变
+
+矩形新增四角独立圆角 setCornerRadius(CornerRadius.of(40, 10, 40, 10))，四个参数依次是左上、右上、右下、左下；渐变新增径向模式，在 Gradient.of(...) 后链式调用 .radial() 即可。
+
+配图4：四角独立圆角示例（assets/04-rect-corner-radius.png）——左上/右下与右上/左下分别设置不同半径。
+
+3. 线段
+
+支持箭头（ArrowDirection 的 START、END、BOTH，可配 setArrowSize）、折线（构造时传入 List<Point>）、端点样式（LineCap 的 BUTT、ROUND、SQUARE）、渐变着色，以及自定义虚线 setDashPattern(new float[]{15, 5, 3, 5})。
+
+配图5：箭头线示例（assets/05-line-arrow.png）——分别演示 END、START、BOTH 三种方向与斜线箭头。
+
+4. 图片
+
+新增 setClipCircle() 圆形裁剪、setClipRoundedRect(radius) 圆角矩形裁剪、边框（setBorderSize / setBorderColor）与渐变蒙层 setOverlayGradient(...)。旋转改为渲染阶段变换，不再修改原始 BufferedImage，同一张原图可以放心复用。
+
+配图6：同一张原图的圆形裁剪、圆角矩形裁剪与原始效果对比（assets/07-image-clip.png）。
+
+配图7：图片边框与渐变蒙层（assets/06-image-border-overlay.png）——左：圆形裁剪加红色边框；右：蓝色边框加自上而下渐变蒙层。
+
+
+四、反向导出：老代码也能变成模板
+
+如果项目里已经积累了大量 addTextElement、addRectangleElement 的老代码，PosterSerializer 可以把画板反向导出成模板 JSON：
+
+String json = PosterSerializer.toJson(poster);
+
+PosterTemplate tpl = PosterSerializer.serialize(
+        poster.getElements(), poster.getOptions());
+
+目前支持导出文本、图片、矩形、圆形、线段、二维码、五角星、正多边形；图表、compose、repeat 暂不支持，遇到会抛 PosterException。另外，图片元素必须保留来源（通过地址/文件构造，或由模板解析得到）；alpha 为 1、rotate 为 0 以及空的定位、渐变、阴影不会输出，导出的 JSON 会更精简。
+
+
+五、升级前，这几条限制要看清
+
+只做原有绘图、不碰模板和 PDF：无需新增依赖；用到模板或 PDF 时再引入 Jackson 2.17.2 与 PDFBox 2.0.31。
+
+PDF 目前是位图嵌入，不是矢量内容。
+
+模板校验是 fail-fast，一次只报第一个错误。
+
+线段使用画布绝对坐标，忽略 position；二维码目前忽略 rotate 与 shadow。
+
+
+写在最后
+
+对后端来说，easy-poster 0.3.0 最实用的变化不是多了几个图形，而是把“海报长什么样”从代码里挪进了配置：运营改文案、换配色、调节日氛围，改模板 JSON 就行；后端只负责把数据填进 Map，出 PNG、JPG 还是 PDF，一行参数的事。
+
+邀请函、活动海报、设备二维码、培训证书、数据周报长图……这类“样式稳定、内容常变”的图，都很适合用它来生成。
+
+你最希望 easy-poster 下个版本补什么？容器布局、图片滤镜，还是矢量 PDF？欢迎在评论区聊聊。
+
+项目已开源（Apache 2.0），GitHub / Gitee 搜索 easy-poster。模板字段说明见 docs/template-schema.md，升级说明见 upgrade/v0.3.0.md。
+
+
+互动话题
+
+你的项目里有没有“生成邀请函 / 设备二维码 / 证书 / 数据长图”的需求？现在是怎么实现的？欢迎留言说说你的场景。
+
+
+发布信息（发布时填写，不随正文发送）
+
+摘要（120 字内）：
+easy-poster 0.3.0 带来模板 JSON 与数据绑定、PNG/JPG/PDF 多格式输出，以及阴影、圆角、箭头折线、图片裁剪等图形增强。运营改文案只需改配置，后端填数据就能出图。
+
+推送时间建议：晚 20:30 至 21:30（技术干货类公众号的晚间阅读窗口）。

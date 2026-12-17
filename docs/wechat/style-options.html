@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>公众号排版风格备选 · easy-poster 0.3.0 文章</title>
+</head>
+<body style="margin:0;padding:0;background:#EDF1F7;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;color:#1F2D3D;">
+<div style="max-width:1120px;margin:0 auto;padding:32px 20px 54px;">
+
+  <p style="margin:0 0 8px;font-size:12px;letter-spacing:3px;color:#4E7DF0;font-weight:bold;">STYLE SHEET · 排版风格备选</p>
+  <h1 style="margin:0 0 10px;font-size:26px;line-height:1.4;color:#0F172A;">同一篇内容，4 套可选排版风格</h1>
+  <p style="margin:0 0 26px;font-size:14px;line-height:1.8;color:#5B667A;">当前成稿为「科技蓝 · 简洁内联风」。下面 4 套备选均使用文章里的同一段真实内容（标题、正文、行内代码、代码块、配图、图注、要点、卡片）做样张，选定编号后，我把全文替换为该风格并输出新的 HTML 稿。</p>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:24px;align-items:start;">
+
+    <!-- ============ A 极简黑白 ============ -->
+    <div style="background:#FFFFFF;border-radius:16px;padding:18px 18px 20px;box-shadow:0 4px 22px rgba(15,23,42,0.07);">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+        <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#111111;"></span>
+        <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#8C8C8C;"></span>
+        <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#F1F1EE;border:1px solid #D9D9D4;"></span>
+        <strong style="margin-left:6px;font-size:16px;color:#111111;">A · 极简黑白 · 深度技术风</strong>
+      </div>
+      <p style="margin:0 0 4px;font-size:12px;line-height:1.7;color:#6B7280;">关键词：白底 / 宋体标题 / 细线分割 / 黑色点缀</p>
+      <p style="margin:0 0 14px;font-size:12px;line-height:1.7;color:#6B7280;">适合：技术深度长文、架构复盘 · 气质：克制、专业、像纸媒专栏</p>
+
+      <div style="border:1px solid #E6EBF2;border-radius:18px;padding:14px;background:#F7F9FC;">
+        <div style="max-width:375px;margin:0 auto;background:#FFFFFF;padding:22px 18px 24px;border-radius:12px;box-shadow:0 6px 24px rgba(15,23,42,0.10);">
+          <p style="margin:0 0 12px;font-size:11px;letter-spacing:3px;color:#8C8C8C;">EASY-POSTER 0.3.0 · 新版本速览</p>
+          <h2 style="margin:0 0 4px;padding-bottom:10px;border-bottom:1px solid #111111;font-family:'Songti SC','STSong','Noto Serif SC',Georgia,serif;font-size:19px;line-height:1.5;font-weight:bold;color:#111111;">一、模板 JSON：样式归配置，数据归代码</h2>
+          <p style="margin:14px 0 14px;font-size:15px;line-height:1.9;letter-spacing:0.3px;color:#333333;text-align:justify;">以前换一次版式就要动一次 Java 代码。现在把版式抽成一份模板 JSON，交给 <code style="font-family:Menlo,Consolas,monospace;font-size:13px;background:#F3F3F1;color:#111111;padding:1px 4px;border-radius:3px;">TemplateParser</code> 解析，再用 <code style="font-family:Menlo,Consolas,monospace;font-size:13px;background:#F3F3F1;color:#111111;padding:1px 4px;border-radius:3px;">TemplateRenderer</code> 绑定数据，直接得到 <code style="font-family:Menlo,Consolas,monospace;font-size:13px;background:#F3F3F1;color:#111111;padding:1px 4px;border-radius:3px;">EasyPoster</code>。</p>
+          <pre style="margin:0 0 14px;padding:12px 14px;background:#F6F6F4;border-left:3px solid #111111;border-radius:0;overflow-x:auto;font-size:12px;line-height:1.7;letter-spacing:0;text-align:left;"><code style="font-family:Menlo,Consolas,monospace;font-size:12px;color:#1A1A1A;background:none;padding:0;">Map&lt;String, Object&gt; data = new HashMap&lt;&gt;();
+PosterTemplate tpl =
+        new TemplateParser().parse(json);
+EasyPoster poster =
+        TemplateRenderer.toPoster(tpl, data);
+poster.asFile("png", "output/welcome.png");</code></pre>
+          <p style="margin:0;text-align:center;"><img src="assets/03-new-features-all.png" alt="综合样张" style="display:block;width:100%;height:auto;border-radius:0;border:1px solid #E5E5E0;"></p>
+          <p style="margin:8px 0 14px;font-size:12px;line-height:1.6;color:#8C8C8C;text-align:center;">▲ 新功能综合样张：虚线边框、独立圆角、折线箭头与旋转矩形</p>
+          <p style="margin:0 0 14px;padding-left:2px;font-size:14px;line-height:1.85;color:#333333;text-align:justify;"><strong style="color:#111111;">•&nbsp;</strong><strong style="color:#111111;">占位符</strong>：${key} 整串替换，${user.name} 按点号访问嵌套 Map。</p>
+          <div style="padding:12px 0;border-top:1px solid #E5E5E0;border-bottom:1px solid #E5E5E0;">
+            <p style="margin:0;font-size:14px;line-height:1.85;color:#1A1A1A;text-align:justify;"><strong>写在最后：</strong>把“海报长什么样”从代码里挪进配置，运营改文案只需改模板。</p>
+          </div>
+        </div>
+      </div>
+      <p style="margin:12px 0 0;font-size:12px;line-height:1.7;color:#8A94A6;">注意：色彩最克制，靠字号、留白与细线拉开层级；适合内容本身就够硬的稿子。</p>
+    </div>
+
+    <!-- ============ B 深色终端 ============ -->
+    <div style="background:#FFFFFF;border-radius:16px;padding:18px 18px 20px;box-shadow:0 4px 22px rgba(15,23,42,0.07);">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+        <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#0B1220;"></span>
+        <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#38BDF8;"></span>
+        <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#1E293B;"></span>
+        <strong style="margin-left:6px;font-size:16px;color:#0F172A;">B · 深色终端 · 开发者夜读</strong>
+      </div>
+      <p style="margin:0 0 4px;font-size:12px;line-height:1.7;color:#6B7280;">关键词：深空蓝底 / 青色高亮 / 等宽标签 / 暗色代码块</p>
+      <p style="margin:0 0 14px;font-size:12px;line-height:1.7;color:#6B7280;">适合：面向开发者的版本发布、代码解析 · 气质：极客、沉浸</p>
+
+      <div style="border:1px solid #E6EBF2;border-radius:18px;padding:14px;background:#F7F9FC;">
+        <div style="max-width:375px;margin:0 auto;background:#0B1220;padding:22px 18px 24px;border-radius:12px;box-shadow:0 6px 24px rgba(15,23,42,0.18);">
+          <p style="margin:0 0 12px;font-family:Menlo,Consolas,monospace;font-size:11px;letter-spacing:2px;color:#38BDF8;">// EASY-POSTER 0.3.0 新版本速览</p>
+          <h2 style="margin:0 0 14px;padding-left:10px;border-left:3px solid #38BDF8;font-size:19px;line-height:1.5;font-weight:bold;color:#F8FAFC;">一、模板 JSON：样式归配置，数据归代码</h2>
+          <p style="margin:0 0 14px;font-size:15px;line-height:1.9;letter-spacing:0.3px;color:#CBD5E1;text-align:justify;">以前换一次版式就要动一次 Java 代码。现在把版式抽成一份模板 JSON，交给 <code style="font-family:Menlo,Consolas,monospace;font-size:13px;background:#1E293B;color:#7DD3FC;padding:1px 4px;border-radius:4px;">TemplateParser</code> 解析，再用 <code style="font-family:Menlo,Consolas,monospace;font-size:13px;background:#1E293B;color:#7DD3FC;padding:1px 4px;border-radius:4px;">TemplateRenderer</code> 绑定数据，直接得到 <code style="font-family:Menlo,Consolas,monospace;font-size:13px;background:#1E293B;color:#7DD3FC;padding:1px 4px;border-radius:4px;">EasyPoster</code>。</p>
+          <pre style="margin:0 0 14px;padding:12px 14px;background:#020617;border:1px solid #1E293B;border-radius:8px;overflow-x:auto;font-size:12px;line-height:1.7;letter-spacing:0;text-align:left;"><code style="font-family:Menlo,Consolas,monospace;font-size:12px;color:#E2E8F0;background:none;padding:0;">Map&lt;String, Object&gt; data = new HashMap&lt;&gt;();
+PosterTemplate tpl =
+        new TemplateParser().parse(json);
+EasyPoster poster =
+        TemplateRenderer.toPoster(tpl, data);
+poster.asFile("png", "output/welcome.png");</code></pre>
+          <p style="margin:0;text-align:center;"><img src="assets/03-new-features-all.png" alt="综合样张" style="display:block;width:100%;height:auto;border-radius:8px;border:1px solid #1E293B;"></p>
+          <p style="margin:8px 0 14px;font-size:12px;line-height:1.6;color:#64748B;text-align:center;">▲ 新功能综合样张：虚线边框、独立圆角、折线箭头与旋转矩形</p>
+          <p style="margin:0 0 14px;padding-left:2px;font-size:14px;line-height:1.85;color:#CBD5E1;text-align:justify;"><span style="color:#38BDF8;font-weight:bold;">•&nbsp;</span><strong style="color:#F8FAFC;">占位符</strong>：${key} 整串替换，${user.name} 按点号访问嵌套 Map。</p>
+          <div style="padding:12px 14px;background:#111C33;border:1px solid #1E3A5F;border-radius:8px;">
+            <p style="margin:0;font-size:14px;line-height:1.85;color:#E2E8F0;text-align:justify;"><strong style="color:#7DD3FC;">写在最后：</strong>把“海报长什么样”从代码里挪进配置，运营改文案只需改模板。</p>
+          </div>
+        </div>
+      </div>
+      <p style="margin:12px 0 0;font-size:12px;line-height:1.7;color:#8A94A6;">注意：长文暗底略挑读者；正文建议停在 15–16px，行高不低于 1.9，避免长时间阅读疲劳。</p>
+    </div>
+
+    <!-- ============ C 微信绿 ============ -->
+    <div style="background:#FFFFFF;border-radius:16px;padding:18px 18px 20px;box-shadow:0 4px 22px rgba(15,23,42,0.07);">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+        <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#07C160;"></span>
+        <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#E8F8EF;"></span>
+        <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#17233D;"></span>
+        <strong style="margin-left:6px;font-size:16px;color:#0F172A;">C · 微信绿 · 清新卡片</strong>
+      </div>
+      <p style="margin:0 0 4px;font-size:12px;line-height:1.7;color:#6B7280;">关键词：品牌绿 / 胶囊标签 / 浅绿提示卡 / 圆角代码块</p>
+      <p style="margin:0 0 14px;font-size:12px;line-height:1.7;color:#6B7280;">适合：通用科技、职场效率、产品向读者 · 气质：清爽、亲和、微信原生感</p>
+
+      <div style="border:1px solid #E6EBF2;border-radius:18px;padding:14px;background:#F7F9FC;">
+        <div style="max-width:375px;margin:0 auto;background:#FFFFFF;padding:22px 18px 24px;border-radius:12px;box-shadow:0 6px 24px rgba(15,23,42,0.10);">
+          <p style="margin:0 0 14px;"><span style="display:inline-block;padding:4px 11px;background:#E8F8EF;border-radius:999px;font-size:11px;letter-spacing:1px;color:#059669;font-weight:bold;">EASY-POSTER 0.3.0 · 新版本速览</span></p>
+          <h2 style="margin:0 0 14px;font-size:19px;line-height:1.55;font-weight:bold;color:#17233D;"><span style="background:linear-gradient(transparent 62%,#C9F3DC 62%);padding:0 2px;">一、模板 JSON：样式归配置，数据归代码</span></h2>
+          <p style="margin:0 0 14px;font-size:15px;line-height:1.9;letter-spacing:0.3px;color:#333333;text-align:justify;">以前换一次版式就要动一次 Java 代码。现在把版式抽成一份模板 JSON，交给 <code style="font-family:Menlo,Consolas,monospace;font-size:13px;background:#EEF8F2;color:#059669;padding:2px 5px;border-radius:4px;">TemplateParser</code> 解析，再用 <code style="font-family:Menlo,Consolas,monospace;font-size:13px;background:#EEF8F2;color:#059669;padding:2px 5px;border-radius:4px;">TemplateRenderer</code> 绑定数据，直接得到 <code style="font-family:Menlo,Consolas,monospace;font-size:13px;background:#EEF8F2;color:#059669;padding:2px 5px;border-radius:4px;">EasyPoster</code>。</p>
+          <pre style="margin:0 0 14px;padding:12px 14px;background:#F6F8FA;border:1px solid #E5E9EF;border-radius:10px;overflow-x:auto;font-size:12px;line-height:1.7;letter-spacing:0;text-align:left;"><code style="font-family:Menlo,Consolas,monospace;font-size:12px;color:#24292F;background:none;padding:0;">Map&lt;String, Object&gt; data = new HashMap&lt;&gt;();
+PosterTemplate tpl =
+        new TemplateParser().parse(json);
+EasyPoster poster =
+        TemplateRenderer.toPoster(tpl, data);
+poster.asFile("png", "output/welcome.png");</code></pre>
+          <p style="margin:0;text-align:center;"><img src="assets/03-new-features-all.png" alt="综合样张" style="display:block;width:100%;height:auto;border-radius:12px;border:1px solid #EDF2F7;"></p>
+          <p style="margin:8px 0 14px;font-size:12px;line-height:1.6;color:#8A94A6;text-align:center;">▲ 新功能综合样张：虚线边框、独立圆角、折线箭头与旋转矩形</p>
+          <p style="margin:0 0 14px;padding-left:2px;font-size:14px;line-height:1.85;color:#333333;text-align:justify;"><span style="color:#07C160;font-weight:bold;">•&nbsp;</span><strong style="color:#17233D;">占位符</strong>：${key} 整串替换，${user.name} 按点号访问嵌套 Map。</p>
+          <div style="padding:12px 14px;background:#F1FAF5;border-left:3px solid #07C160;border-radius:8px;">
+            <p style="margin:0;font-size:14px;line-height:1.85;color:#1F3D2B;text-align:justify;"><strong style="color:#059669;">写在最后：</strong>把“海报长什么样”从代码里挪进配置，运营改文案只需改模板。</p>
+          </div>
+        </div>
+      </div>
+      <p style="margin:12px 0 0;font-size:12px;line-height:1.7;color:#8A94A6;">注意：与微信原生视觉最接近、最稳妥；如果账号有固定品牌色，把绿色替换成品牌色即可。</p>
+    </div>
+
+    <!-- ============ D 暖橙手账 ============ -->
+    <div style="background:#FFFFFF;border-radius:16px;padding:18px 18px 20px;box-shadow:0 4px 22px rgba(15,23,42,0.07);">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+        <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#FFFCF6;border:1px solid #E5DccB;"></span>
+        <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#FF7A45;"></span>
+        <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#2B2118;"></span>
+        <strong style="margin-left:6px;font-size:16px;color:#0F172A;">D · 暖橙手账 · 重点划线</strong>
+      </div>
+      <p style="margin:0 0 4px;font-size:12px;line-height:1.7;color:#6B7280;">关键词：米白底 / 荧光下划线 / 暖棕代码块 / 虚线提示卡</p>
+      <p style="margin:0 0 14px;font-size:12px;line-height:1.7;color:#6B7280;">适合：运营增长、产品体验、泛读者 · 气质：轻松、有人情味</p>
+
+      <div style="border:1px solid #E6EBF2;border-radius:18px;padding:14px;background:#F7F9FC;">
+        <div style="max-width:375px;margin:0 auto;background:#FFFCF6;padding:22px 18px 24px;border-radius:12px;box-shadow:0 6px 24px rgba(15,23,42,0.10);">
+          <p style="margin:0 0 12px;font-size:11px;letter-spacing:2px;color:#D9480F;font-weight:bold;">EASY-POSTER 0.3.0 · 新版本速览</p>
+          <h2 style="margin:0 0 14px;font-size:19px;line-height:1.55;font-weight:bold;color:#2B2118;"><span style="background:linear-gradient(transparent 60%,#FFD8A8 60%);padding:0 2px;">一、模板 JSON：样式归配置，数据归代码</span></h2>
+          <p style="margin:0 0 14px;font-size:15px;line-height:1.9;letter-spacing:0.3px;color:#3D332A;text-align:justify;">以前换一次版式就要动一次 Java 代码。现在把版式抽成一份模板 JSON，交给 <code style="font-family:Menlo,Consolas,monospace;font-size:13px;background:#FFF0E3;color:#C2410C;padding:2px 5px;border-radius:4px;">TemplateParser</code> 解析，再用 <code style="font-family:Menlo,Consolas,monospace;font-size:13px;background:#FFF0E3;color:#C2410C;padding:2px 5px;border-radius:4px;">TemplateRenderer</code> 绑定数据，直接得到 <code style="font-family:Menlo,Consolas,monospace;font-size:13px;background:#FFF0E3;color:#C2410C;padding:2px 5px;border-radius:4px;">EasyPoster</code>。</p>
+          <pre style="margin:0 0 14px;padding:12px 14px;background:#2B2118;border-radius:10px;overflow-x:auto;font-size:12px;line-height:1.7;letter-spacing:0;text-align:left;"><code style="font-family:Menlo,Consolas,monospace;font-size:12px;color:#FFF4E6;background:none;padding:0;">Map&lt;String, Object&gt; data = new HashMap&lt;&gt;();
+PosterTemplate tpl =
+        new TemplateParser().parse(json);
+EasyPoster poster =
+        TemplateRenderer.toPoster(tpl, data);
+poster.asFile("png", "output/welcome.png");</code></pre>
+          <p style="margin:0;text-align:center;"><img src="assets/03-new-features-all.png" alt="综合样张" style="display:block;width:100%;height:auto;border-radius:10px;border:2px solid #FFE8D6;"></p>
+          <p style="margin:8px 0 14px;font-size:12px;line-height:1.6;color:#A1887F;text-align:center;">▲ 新功能综合样张：虚线边框、独立圆角、折线箭头与旋转矩形</p>
+          <p style="margin:0 0 14px;padding-left:2px;font-size:14px;line-height:1.85;color:#3D332A;text-align:justify;"><span style="color:#F76707;font-weight:bold;">•&nbsp;</span><strong style="color:#2B2118;">占位符</strong>：${key} 整串替换，${user.name} 按点号访问嵌套 Map。</p>
+          <div style="padding:12px 14px;background:#FFF3E8;border:1px dashed #FFB37B;border-radius:10px;">
+            <p style="margin:0;font-size:14px;line-height:1.85;color:#4A3728;text-align:justify;"><strong style="color:#D9480F;">写在最后：</strong>把“海报长什么样”从代码里挪进配置，运营改文案只需改模板。</p>
+          </div>
+        </div>
+      </div>
+      <p style="margin:12px 0 0;font-size:12px;line-height:1.7;color:#8A94A6;">注意：轻松易读，但技术术语密集时专业感弱于 A / C；米白底在部分手机上偏暖，需确认显示效果。</p>
+    </div>
+
+  </div>
+
+  <p style="margin:26px 0 0;font-size:13px;line-height:1.8;color:#5B667A;">还可以混搭：例如 A 的宋体标题 + C 的绿色胶囊标签，或 B 的暗色代码块 + C 的浅色正文；也可以只微调字号（16/17px）、行高（1.8/2.0）、图片圆角与是否加目录导读。回复编号（如「C」或「A 标题 + C 配色」）即可出全文新稿。</p>
+
+</div>
+</body>
+</html>

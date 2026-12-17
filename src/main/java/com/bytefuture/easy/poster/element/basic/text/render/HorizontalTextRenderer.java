@@ -6,10 +6,13 @@ import com.bytefuture.easy.poster.geometry.Dimension;
 import com.bytefuture.easy.poster.geometry.Point;
 import com.bytefuture.easy.poster.model.Gradient;
 import com.bytefuture.easy.poster.model.PosterContext;
+import com.bytefuture.easy.poster.model.Shadow;
+import com.bytefuture.easy.poster.model.TextStroke;
 
 import java.awt.*;
 import java.awt.font.TextAttribute;
 import java.awt.geom.AffineTransform;
+import java.awt.geom.Rectangle2D;
 import java.text.AttributedString;
 
 /**
@@ -19,6 +22,11 @@ import java.text.AttributedString;
  * @since 2026/04/26
  */
 public class HorizontalTextRenderer {
+
+    /**
+     * 阴影与描边效果渲染器
+     */
+    private final TextEffectRenderer effectRenderer = new TextEffectRenderer();
 
     /**
      * 将布局结果绘制到当前画布
@@ -31,10 +39,33 @@ public class HorizontalTextRenderer {
      * @return 文本绘制起点
      */
     public Point render(PosterContext context, Dimension dimension, TextLayoutResult layout, int rotate, Gradient gradient) {
+        return render(context, dimension, layout, rotate, gradient, null, null);
+    }
+
+    /**
+     * 将布局结果绘制到当前画布，支持阴影与描边效果
+     *
+     * @param context   海报上下文
+     * @param dimension 元素尺寸
+     * @param layout    文本布局结果
+     * @param rotate    旋转角度
+     * @param gradient  文本块级渐变
+     * @param shadow    文本阴影
+     * @param stroke    文本描边
+     * @return 文本绘制起点
+     */
+    public Point render(PosterContext context, Dimension dimension, TextLayoutResult layout, int rotate,
+                        Gradient gradient, Shadow shadow, TextStroke stroke) {
         Graphics2D graphics = context.getGraphics();
         AffineTransform original = graphics.getTransform();
+        Shape originalClip = graphics.getClip();
         Paint originalPaint = graphics.getPaint();
         Color originalColor = graphics.getColor();
+        boolean hasEffects = shadow != null || stroke != null;
+        if (layout.getClipHeight() > 0) {
+            graphics.clip(new Rectangle2D.Double(-1000000, dimension.getPoint().getY(),
+                    2000000, layout.getClipHeight()));
+        }
         if (rotate != 0) {
             double centerX = dimension.getPoint().getX() + dimension.getWidth() / 2.0d;
             double centerY = dimension.getPoint().getY() + dimension.getHeight() / 2.0d;
@@ -46,6 +77,9 @@ public class HorizontalTextRenderer {
             int baselineY = dimension.getPoint().getY() + dimension.getYOffset() + i * layout.getLineHeight();
             int lineStartX = dimension.getPoint().getX() + line.getOffsetX();
             drawLineBackgrounds(graphics, line, lineStartX, baselineY, layout.getLineHeight());
+            if (hasEffects) {
+                continue;
+            }
             for (TextLine.Segment segment : line.getSegments()) {
                 graphics.setFont(segment.getStyle().getFont());
                 applyTextPaint(graphics, segment, dimension, gradient);
@@ -53,10 +87,14 @@ public class HorizontalTextRenderer {
                         baselineY, layout.getLineHeight());
             }
         }
+        if (hasEffects) {
+            effectRenderer.renderHorizontal(graphics, dimension, layout, gradient, shadow, stroke);
+        }
 
         if (rotate != 0) {
             graphics.setTransform(original);
         }
+        graphics.setClip(originalClip);
         graphics.setPaint(originalPaint);
         graphics.setColor(originalColor);
         return dimension.getPoint();

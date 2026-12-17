@@ -400,10 +400,15 @@ public class ContainerElement<T extends ContainerElement<T>> extends AbstractDim
         }
         Point point = dimension.getPoint();
         Graphics2D target = context.getGraphics();
-        if (alpha == 1F && rotate == 0) {
-            // 普通容器直接平移局部坐标系绘制，避免离屏图层开销
+        if (alpha == 1F) {
+            // 不透明容器直接平移局部坐标系绘制，旋转时保持矢量描边清晰并避免离屏图层开销
             Graphics2D local = (Graphics2D) target.create();
             try {
+                if (rotate != 0) {
+                    double cx = point.getX() + width / 2.0d;
+                    double cy = point.getY() + height / 2.0d;
+                    local.rotate(Math.toRadians(rotate), cx, cy);
+                }
                 local.translate(point.getX(), point.getY());
                 renderContainer(local, context);
             } finally {
@@ -425,28 +430,37 @@ public class ContainerElement<T extends ContainerElement<T>> extends AbstractDim
      * @param point     容器绝对坐标
      */
     private void renderToLayer(Graphics2D target, PosterContext context, Dimension dimension, Point point) {
-        BufferedImage layer = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        int layerScale = rotate != 0 ? 2 : 1;
+        BufferedImage layer = new BufferedImage(width * layerScale, height * layerScale,
+                BufferedImage.TYPE_INT_ARGB);
         Graphics2D lg = layer.createGraphics();
         try {
             lg.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             lg.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+            if (layerScale > 1) {
+                lg.scale(layerScale, layerScale);
+            }
             renderContainer(lg, context);
         } finally {
             lg.dispose();
         }
-        Composite savedComposite = target.getComposite();
-        AffineTransform savedTransform = target.getTransform();
+        Graphics2D composite = (Graphics2D) target.create();
         try {
-            target.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
+            composite.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
             if (rotate != 0) {
+                composite.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                        RenderingHints.VALUE_INTERPOLATION_BILINEAR);
                 double cx = point.getX() + width / 2.0d;
                 double cy = point.getY() + height / 2.0d;
-                target.rotate(Math.toRadians(rotate), cx, cy);
+                composite.rotate(Math.toRadians(rotate), cx, cy);
             }
-            target.drawImage(layer, point.getX(), point.getY(), null);
+            if (layerScale > 1) {
+                composite.drawImage(layer, point.getX(), point.getY(), width, height, null);
+            } else {
+                composite.drawImage(layer, point.getX(), point.getY(), null);
+            }
         } finally {
-            target.setTransform(savedTransform);
-            target.setComposite(savedComposite);
+            composite.dispose();
         }
     }
 

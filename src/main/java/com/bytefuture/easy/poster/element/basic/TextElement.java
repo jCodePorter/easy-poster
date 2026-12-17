@@ -5,6 +5,7 @@ import com.bytefuture.easy.poster.element.basic.text.layout.TextLayoutResult;
 import com.bytefuture.easy.poster.element.basic.text.layout.VerticalTextLayoutResult;
 import com.bytefuture.easy.poster.element.basic.text.pipeline.TextPipeline;
 import com.bytefuture.easy.poster.element.basic.text.render.HorizontalTextRenderer;
+import com.bytefuture.easy.poster.element.basic.text.style.LineBreakStrategy;
 import com.bytefuture.easy.poster.element.basic.text.style.TextBlockStyle;
 import com.bytefuture.easy.poster.element.basic.text.style.TextOverflow;
 import com.bytefuture.easy.poster.geometry.AbsolutePosition;
@@ -162,9 +163,11 @@ public class TextElement extends AbstractRepeatableElement<TextElement> {
         }
         WritingMode writingMode = blockStyle.getWritingMode();
         if (writingMode == WritingMode.VERTICAL) {
-            return pipeline.renderVertical(context, dimension, (VerticalTextLayoutResult) layout, rotate, this.gradient, blockStyle.getColumnDirection());
+            return pipeline.renderVertical(context, dimension, (VerticalTextLayoutResult) layout, rotate,
+                    this.gradient, blockStyle.getColumnDirection(), this.shadow, blockStyle.getStroke());
         }
-        return pipeline.render(context, dimension, (TextLayoutResult) layout, rotate, this.gradient);
+        return pipeline.render(context, dimension, (TextLayoutResult) layout, rotate,
+                this.gradient, this.shadow, blockStyle.getStroke());
     }
 
     @Override
@@ -420,6 +423,77 @@ public class TextElement extends AbstractRepeatableElement<TextElement> {
      */
     public TextElement setAutoFitText(int targetWidth, int minFontSize) {
         this.blockStyle.setAutoFitText(targetWidth, minFontSize);
+        return this;
+    }
+
+    /**
+     * 设置按宽高自适应调整文本大小
+     * 支持多行与多 TextSpan 等比缩放
+     *
+     * @param targetWidth  目标宽度，必须大于 0
+     * @param targetHeight 目标高度，必须大于 0
+     * @param minFontSize  最小字体大小，必须大于 0
+     * @return 当前元素
+     */
+    public TextElement setAutoFitText(int targetWidth, int targetHeight, int minFontSize) {
+        this.blockStyle.setAutoFitText(targetWidth, targetHeight, minFontSize);
+        return this;
+    }
+
+    /**
+     * 设置文本框宽度
+     * 设置后按该宽度换行并在框宽内对齐
+     *
+     * @param width 文本框宽度，必须大于 0
+     * @return 当前元素
+     */
+    public TextElement setWidth(int width) {
+        this.blockStyle.setWidth(width);
+        return this;
+    }
+
+    /**
+     * 设置文本框高度
+     * 设置后启用高度限行与垂直对齐
+     *
+     * @param height 文本框高度，必须大于 0
+     * @return 当前元素
+     */
+    public TextElement setHeight(int height) {
+        this.blockStyle.setHeight(height);
+        return this;
+    }
+
+    /**
+     * 设置文本描边
+     *
+     * @param stroke 文本描边
+     * @return 当前元素
+     */
+    public TextElement setTextStroke(TextStroke stroke) {
+        this.blockStyle.setStroke(stroke);
+        return this;
+    }
+
+    /**
+     * 设置文本描边
+     *
+     * @param color 描边颜色十六进制值
+     * @param width 描边线宽，必须大于 0
+     * @return 当前元素
+     */
+    public TextElement setTextStroke(String color, int width) {
+        return setTextStroke(TextStroke.of(color, width));
+    }
+
+    /**
+     * 设置文本断行策略
+     *
+     * @param lineBreakStrategy 文本断行策略
+     * @return 当前元素
+     */
+    public TextElement setLineBreakStrategy(LineBreakStrategy lineBreakStrategy) {
+        this.blockStyle.setLineBreakStrategy(lineBreakStrategy);
         return this;
     }
 }

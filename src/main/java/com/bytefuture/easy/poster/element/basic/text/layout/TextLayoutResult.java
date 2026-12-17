@@ -52,6 +52,31 @@ public class TextLayoutResult {
     private final List<TextLine> lines;
 
     /**
+     * 实际内容高度
+     */
+    private final int contentHeight;
+
+    /**
+     * 文本框内垂直偏移
+     */
+    private final int verticalOffset;
+
+    /**
+     * 最终应用字号
+     */
+    private final int appliedFontSize;
+
+    /**
+     * 是否发生溢出处理
+     */
+    private final boolean overflowed;
+
+    /**
+     * 垂直裁剪高度，0 表示不裁剪
+     */
+    private final int clipHeight;
+
+    /**
      * 创建文本布局结果。
      *
      * @param point          布局起点
@@ -64,6 +89,30 @@ public class TextLayoutResult {
      */
     public TextLayoutResult(Point point, int width, int height, int lineHeight,
                             int baselineOffset, int yOffset, List<TextLine> lines) {
+        this(point, width, height, lineHeight, baselineOffset, yOffset, lines,
+                height, 0, 0, false, 0);
+    }
+
+    /**
+     * 创建包含文本框信息的文本布局结果。
+     *
+     * @param point          布局起点
+     * @param width          布局宽度
+     * @param height         布局高度
+     * @param lineHeight     行高
+     * @param baselineOffset 基线偏移
+     * @param yOffset        绘制 Y 偏移
+     * @param lines          文本行列表
+     * @param contentHeight  实际内容高度
+     * @param verticalOffset 垂直偏移
+     * @param appliedFontSize 最终应用字号
+     * @param overflowed     是否发生溢出处理
+     * @param clipHeight     垂直裁剪高度
+     */
+    public TextLayoutResult(Point point, int width, int height, int lineHeight,
+                            int baselineOffset, int yOffset, List<TextLine> lines,
+                            int contentHeight, int verticalOffset, int appliedFontSize,
+                            boolean overflowed, int clipHeight) {
         this.point = point;
         this.width = width;
         this.height = height;
@@ -71,6 +120,11 @@ public class TextLayoutResult {
         this.baselineOffset = baselineOffset;
         this.yOffset = yOffset;
         this.lines = Collections.unmodifiableList(new ArrayList<TextLine>(lines));
+        this.contentHeight = contentHeight;
+        this.verticalOffset = verticalOffset;
+        this.appliedFontSize = appliedFontSize;
+        this.overflowed = overflowed;
+        this.clipHeight = clipHeight;
     }
 
     /**

@@ -9,6 +9,7 @@ import com.bytefuture.easy.poster.element.basic.LineElement;
 import com.bytefuture.easy.poster.element.basic.RectangleElement;
 import com.bytefuture.easy.poster.element.basic.TextElement;
 import com.bytefuture.easy.poster.element.basic.text.style.BaseTextStyle;
+import com.bytefuture.easy.poster.element.basic.text.style.LineBreakStrategy;
 import com.bytefuture.easy.poster.element.basic.text.style.TextBlockStyle;
 import com.bytefuture.easy.poster.element.advance.ContainerElement;
 import com.bytefuture.easy.poster.element.advance.FlexContainer;
@@ -31,6 +32,7 @@ import com.bytefuture.easy.poster.model.ItemAlign;
 import com.bytefuture.easy.poster.model.JustifyContent;
 import com.bytefuture.easy.poster.model.Shadow;
 import com.bytefuture.easy.poster.model.TextSpan;
+import com.bytefuture.easy.poster.model.TextStroke;
 import com.bytefuture.easy.poster.options.Background;
 import com.bytefuture.easy.poster.options.GradientBackground;
 import com.bytefuture.easy.poster.options.ImageBackground;
@@ -218,9 +220,25 @@ public final class PosterSerializer {
             putIfNotNull(node, "verticalAlign", blockStyle.getVerticalAlign().name());
         }
         putIfNotNull(node, "columnSpacing", blockStyle.getColumnSpacing());
+        if (blockStyle.getLineBreakStrategy() != null
+                && blockStyle.getLineBreakStrategy() != LineBreakStrategy.GREEDY) {
+            node.getProperties().put("lineBreakStrategy", blockStyle.getLineBreakStrategy().name());
+        }
+        putIfNotNull(node, "width", blockStyle.getWidth());
+        putIfNotNull(node, "height", blockStyle.getHeight());
+        TextStroke stroke = blockStyle.getStroke();
+        if (stroke != null) {
+            Map<String, Object> strokeNode = new LinkedHashMap<>();
+            strokeNode.put("color", toHex(stroke.getColor()));
+            strokeNode.put("width", stroke.getWidth());
+            node.getProperties().put("stroke", strokeNode);
+        }
         if (blockStyle.isAutoFitText()) {
             Map<String, Object> autoFit = new LinkedHashMap<>();
             autoFit.put("targetWidth", blockStyle.getAutoFitTargetWidth());
+            if (blockStyle.getAutoFitTargetHeight() != null) {
+                autoFit.put("targetHeight", blockStyle.getAutoFitTargetHeight());
+            }
             autoFit.put("minFontSize", blockStyle.getAutoFitMinFontSize());
             node.getProperties().put("autoFit", autoFit);
         }

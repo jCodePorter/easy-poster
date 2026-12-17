@@ -89,6 +89,31 @@ public class TextBlockStyle extends BaseTextStyle {
      */
     private int autoFitMinFontSize;
 
+    /**
+     * 自适应文本的目标高度（null=仅按宽度自适应）
+     */
+    private Integer autoFitTargetHeight;
+
+    /**
+     * 文本框宽度（null=未设置，按内容或最大文本宽度决定布局宽度）
+     */
+    private Integer width;
+
+    /**
+     * 文本框高度（null=未设置，按内容高度决定布局高度）
+     */
+    private Integer height;
+
+    /**
+     * 文本描边（null=无描边）
+     */
+    private TextStroke stroke;
+
+    /**
+     * 文本断行策略，默认贪心断行
+     */
+    private LineBreakStrategy lineBreakStrategy = LineBreakStrategy.GREEDY;
+
     public TextBlockStyle setColor(Color color) {
         if (color == null) {
             throw new PosterException("text color can not be null");
@@ -327,7 +352,138 @@ public class TextBlockStyle extends BaseTextStyle {
         }
         this.autoFitText = true;
         this.autoFitTargetWidth = targetWidth;
+        this.autoFitTargetHeight = null;
         this.autoFitMinFontSize = minFontSize;
         return this;
+    }
+
+    /**
+     * 设置按宽高自适应调整文本大小
+     * 支持多行与多 TextSpan 等比缩放
+     *
+     * @param targetWidth  目标宽度，必须大于 0
+     * @param targetHeight 目标高度，必须大于 0
+     * @param minFontSize  最小字体大小，必须大于 0
+     * @return 当前文本块样式
+     */
+    public TextBlockStyle setAutoFitText(int targetWidth, int targetHeight, int minFontSize) {
+        if (targetWidth <= 0) {
+            throw new PosterException("targetWidth must be greater than 0");
+        }
+        if (targetHeight <= 0) {
+            throw new PosterException("targetHeight must be greater than 0");
+        }
+        if (minFontSize <= 0) {
+            throw new PosterException("minFontSize must be greater than 0");
+        }
+        this.autoFitText = true;
+        this.autoFitTargetWidth = targetWidth;
+        this.autoFitTargetHeight = targetHeight;
+        this.autoFitMinFontSize = minFontSize;
+        return this;
+    }
+
+    /**
+     * 设置文本框宽度
+     *
+     * @param width 文本框宽度，必须大于 0
+     * @return 当前文本块样式
+     */
+    public TextBlockStyle setWidth(Integer width) {
+        if (width == null || width <= 0) {
+            throw new PosterException("width must be greater than 0");
+        }
+        this.width = width;
+        return this;
+    }
+
+    /**
+     * 设置文本框高度
+     *
+     * @param height 文本框高度，必须大于 0
+     * @return 当前文本块样式
+     */
+    public TextBlockStyle setHeight(Integer height) {
+        if (height == null || height <= 0) {
+            throw new PosterException("height must be greater than 0");
+        }
+        this.height = height;
+        return this;
+    }
+
+    /**
+     * 设置文本描边
+     *
+     * @param stroke 文本描边
+     * @return 当前文本块样式
+     */
+    public TextBlockStyle setStroke(TextStroke stroke) {
+        if (stroke == null) {
+            throw new PosterException("stroke can not be null");
+        }
+        this.stroke = stroke;
+        return this;
+    }
+
+    /**
+     * 设置文本断行策略
+     *
+     * @param lineBreakStrategy 文本断行策略
+     * @return 当前文本块样式
+     */
+    public TextBlockStyle setLineBreakStrategy(LineBreakStrategy lineBreakStrategy) {
+        if (lineBreakStrategy == null) {
+            throw new PosterException("lineBreakStrategy can not be null");
+        }
+        this.lineBreakStrategy = lineBreakStrategy;
+        return this;
+    }
+
+    /**
+     * 复制当前样式，用于布局过程的无副作用快照
+     *
+     * @return 新的样式副本
+     */
+    public TextBlockStyle copy() {
+        TextBlockStyle copy = new TextBlockStyle();
+        if (getColor() != null) {
+            copy.setColor(getColor());
+        }
+        if (getFontName() != null) {
+            copy.setFontName(getFontName());
+        }
+        if (getFontStyle() != null) {
+            copy.setFontStyle(getFontStyle());
+        }
+        if (getFontSize() != null) {
+            copy.setFontSize(getFontSize());
+        }
+        copy.setUnderline(getUnderline());
+        copy.setStrikeThrough(getStrikeThrough());
+        copy.setLetterSpacing(getLetterSpacing());
+        copy.setBackgroundColor(getBackgroundColor());
+        copy.setBackgroundPadding(getBackgroundPadding());
+        copy.setBackgroundRadius(getBackgroundRadius());
+        copy.font = this.font;
+        copy.baseLine = this.baseLine;
+        copy.textAlign = this.textAlign;
+        copy.maxTextWidth = this.maxTextWidth;
+        copy.lineHeight = this.lineHeight;
+        copy.maxLines = this.maxLines;
+        copy.textOverflow = this.textOverflow;
+        copy.writingMode = this.writingMode;
+        copy.columnDirection = this.columnDirection;
+        copy.columnSpacing = this.columnSpacing;
+        copy.maxVerticalWidth = this.maxVerticalWidth;
+        copy.verticalAlign = this.verticalAlign;
+        copy.autoFitText = this.autoFitText;
+        copy.autoFitTargetWidth = this.autoFitTargetWidth;
+        copy.autoFitMinFontSize = this.autoFitMinFontSize;
+        copy.autoFitTargetHeight = this.autoFitTargetHeight;
+        copy.width = this.width;
+        copy.height = this.height;
+        copy.stroke = this.stroke;
+        copy.lineBreakStrategy = this.lineBreakStrategy;
+        return copy;
     }
 }

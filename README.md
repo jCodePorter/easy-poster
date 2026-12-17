@@ -205,6 +205,65 @@ poster.clearElements();
 - `id` 在同一画布内唯一，重复添加或改名为已有 id 会抛出 `PosterException`；
 - `replaceElement(id, replacement)` 保留原槽位并继承原元素 `id`。
 
+## 2.6 文本增强（0.4.1）
+
+0.4.1 起文本元素支持固定文本框、垂直对齐、宽×高多行自适应、高度溢出裁剪、阴影/描边、字体目录加载与可选断行策略。
+
+**文本框、垂直对齐与高度溢出：**
+
+```java
+poster.addTextElement("这是一段需要在固定高度内居中并截断的多行说明文本")
+        .setFontSize(32)
+        .setWidth(420)
+        .setHeight(140)
+        .setLineHeight(44)
+        .setTextAlign(TextAlign.CENTER)
+        .setVerticalAlign(VerticalAlign.CENTER)
+        .setMaxLines(3)
+        .setTextOverflow(TextOverflow.ELLIPSIS);
+```
+
+**宽×高多行自适应：**
+
+```java
+poster.addTextElement("三行文本自动缩放后填满文本框")
+        .setFontSize(64)
+        .setVerticalAlign(VerticalAlign.CENTER)
+        .setAutoFitText(420, 180, 16);
+```
+
+**阴影与描边：**
+
+```java
+poster.addTextElement("描边标题")
+        .setFontSize(72)
+        .setShadow(Shadow.of("#80000000", 6, 8, 12))
+        .setTextStroke(TextStroke.of("#FFD54F", 4));
+```
+
+**字体目录加载与回退链：**
+
+```java
+EasyPoster poster = new EasyPoster(750, 1000);
+poster.getConfig().setFontDir("/app/fonts");
+poster.getConfig().setFontFallback(Arrays.asList("Noto Sans SC", "Source Han Sans SC"));
+poster.addTextElement("服务端无系统字体也可渲染").setFontName("Noto Sans SC");
+```
+
+字体解析优先级为显式 `Font` → 请求 `fontName`（先字体目录注册表后系统字体）→ `fontFallback` 链 → `SansSerif` → `Dialog`；字体目录递归加载 `.ttf`/`.otf`，损坏字体跳过，非法目录抛异常。
+
+**可选断行策略：**
+
+```java
+poster.addTextElement("甲乙丙丁戊己，庚辛壬癸子丑寅卯辰巳午未申酉戌亥")
+        .setFontSize(22)
+        .setLineHeight(34)
+        .setWidth(132)
+        .setLineBreakStrategy(LineBreakStrategy.KNUTH_PLASS);
+```
+
+默认 `LineBreakStrategy.GREEDY` 保持原有贪心断行；`KNUTH_PLASS` 提供全局最优断行与行首/行尾禁则规避，无解时回退贪心。模板字段详见 [docs/template-schema.md](docs/template-schema.md)，版本变更详见 [upgrade/v0.4.1.md](upgrade/v0.4.1.md)。
+
 # 3. 迭代计划
 
 ## 3.1 未来规划
@@ -228,6 +287,27 @@ poster.clearElements();
 以及支持更多的基础元素
 
 ## 3.2 更新记录
+
+### 0.4.1
+
+- 文本框与垂直对齐
+  - 新增 `TextElement.setWidth` / `setHeight` 固定文本框与 `VerticalAlign` 框内垂直对齐
+  - `textOverflow` 支持按文本框高度执行 `CLIP` / `ELLIPSIS` 与像素级裁剪
+- 多行 autoFit
+  - 新增 `setAutoFitText(targetWidth, targetHeight, minFontSize)` 宽×高字号搜索，支持多 Span 等比缩放
+  - 旧两参 autoFit 不再永久改写元素 `fontSize`
+- 文本阴影与描边
+  - 新增 `TextStroke` 与链式 `setTextStroke`，文本 `shadow` 改为按字形轮廓绘制
+  - 渐变、字间距、富文本与竖排均支持阴影/描边离屏合成
+- 字体加载与回退链
+  - 新增 `Config.fontDir` 递归加载 `.ttf`/`.otf`，`Config.fontFallback` 配置回退链
+  - 图表标签字体统一走 `FontResolver`
+- 断行策略
+  - 新增 `LineBreakStrategy`（`GREEDY` 默认 / `KNUTH_PLASS`）与 `KnuthPlassTextSplitter`
+- 模板与导出
+  - 文本模板新增 `width`、`height`、`stroke`、`autoFit.targetHeight`、`lineBreakStrategy`
+  - `PosterSerializer` 同步导出新字段，默认省略规则保持不变
+- 升级说明见 [upgrade/v0.4.1.md](upgrade/v0.4.1.md)
 
 ### 0.4.0
 

@@ -5,6 +5,7 @@ import com.bytefuture.easy.poster.geometry.AbsolutePosition;
 import com.bytefuture.easy.poster.geometry.Point;
 import com.bytefuture.easy.poster.geometry.Position;
 import com.bytefuture.easy.poster.model.TextAlign;
+import com.bytefuture.easy.poster.model.VerticalAlign;
 
 import java.awt.*;
 import java.util.ArrayList;
@@ -24,6 +25,25 @@ public class TextLayoutEngine {
 
     private final TextSplitter splitter = new TextSplitter();
 
+    private final KnuthPlassTextSplitter knuthPlassSplitter = new KnuthPlassTextSplitter();
+
+    /**
+     * 按断行策略选择文本拆分器
+     *
+     * @param blockStyle  文本块样式
+     * @param graphics    图形上下文
+     * @param runs        文本运行单元
+     * @param widthLimit  单行宽度限制
+     * @return 拆分后的文本行
+     */
+    private List<TextLine> splitLines(TextBlockStyle blockStyle, Graphics2D graphics,
+                                      List<ResolvedTextSpan> runs, int widthLimit) {
+        if (blockStyle != null && blockStyle.getLineBreakStrategy() == LineBreakStrategy.KNUTH_PLASS) {
+            return knuthPlassSplitter.splitLines(graphics, runs, widthLimit);
+        }
+        return splitter.splitLines(graphics, runs, widthLimit);
+    }
+
     /**
      * 计算文本布局结果
      *
@@ -36,6 +56,25 @@ public class TextLayoutEngine {
      */
     public TextLayoutResult layout(ResolvedStyleContext styleContext, Position position,
                                    Graphics2D graphics, int posterWidth, int posterHeight) {
+        return layout(styleContext, position, graphics, posterWidth, posterHeight, null, null, null);
+    }
+
+    /**
+     * 按可选文本框约束计算文本布局结果
+     *
+     * @param styleContext       样式解析结果
+     * @param position           元素位置
+     * @param graphics           图形上下文
+     * @param posterWidth        海报宽度
+     * @param posterHeight       海报高度
+     * @param boxWidth           文本框宽度，可为 null
+     * @param boxHeight          文本框高度，可为 null
+     * @param wrapWidthOverride  换行宽度覆盖值，可为 null
+     * @return 布局结果
+     */
+    public TextLayoutResult layout(ResolvedStyleContext styleContext, Position position,
+                                   Graphics2D graphics, int posterWidth, int posterHeight,
+                                   Integer boxWidth, Integer boxHeight, Integer wrapWidthOverride) {
         // 空文本直接返回空布局结果
         if (styleContext.getResolvedTextSpans().isEmpty()) {
             return TextLayoutResult.empty(position);
@@ -43,36 +82,146 @@ public class TextLayoutEngine {
 
         List<ResolvedTextSpan> resolvedTextSpans = styleContext.getResolvedTextSpans();
         Font baseFont = styleContext.getBaseFont();
+        TextBlockStyle blockStyle = styleContext.getBlockStyle();
 
         // 计算行高和基线偏移
-        int lineHeight = resolveLineHeight(graphics, resolvedTextSpans, baseFont, styleContext.getBlockStyle());
+        int lineHeight = resolveLineHeight(graphics, resolvedTextSpans, baseFont, blockStyle);
         int baselineOffset = resolveBaselineOffset(graphics, resolvedTextSpans, baseFont);
+        int appliedFontSize = baseFont.getSize();
 
-        // 只有开启自动换行时才启用宽度约束
-        int widthLimit = styleContext.getBlockStyle().getMaxTextWidth();
+        boolean boxMode = boxWidth != null || boxHeight != null || wrapWidthOverride != null;
+        if (!boxMode) {
+            // 只有开启自动换行时才启用宽度约束
+            int widthLimit = blockStyle.getMaxTextWidth();
 
-        // wrapRuns 负责把按样式拆分后的 resolvedTextSpans 进一步整理成"行"
-        List<TextLine> wrappedLines = splitter.splitLines(graphics, resolvedTextSpans, widthLimit);
-        ClampResult clampResult = clampLines(graphics, wrappedLines, widthLimit, styleContext.getBlockStyle());
-        List<TextLine> lines = clampResult.lines;
+            // wrapRuns 负责把按样式拆分后的 resolvedTextSpans 进一步整理成"行"
+            List<TextLine> wrappedLines = splitLines(blockStyle, graphics, resolvedTextSpans, widthLimit);
+            ClampResult clampResult = clampLines(graphics, wrappedLines, widthLimit, blockStyle);
+            List<TextLine> lines = clampResult.lines;
 
-        // 自动换行场景下，布局宽度应当服从外部给定的最大宽度；不换行时则取真实内容最宽的一行
-        int layoutWidth = widthLimit > 0 ? widthLimit : resolveMaxLineWidth(lines);
+            // 自动换行场景下，布局宽度应当服从外部给定的最大宽度；不换行时则取真实内容最宽的一行
+            int layoutWidth = widthLimit > 0 ? widthLimit : resolveMaxLineWidth(lines);
 
-        // 文本对齐本质上是为每一行计算相对于布局区域左上角的 X 方向偏移
-        List<TextLine> alignedLines = alignLines(lines, layoutWidth, styleContext.getBlockStyle().getTextAlign(),
-                clampResult.lastLineTruncated);
-        int totalHeight = alignedLines.size() * lineHeight;
+            // 文本对齐本质上是为每一行计算相对于布局区域左上角的 X 方向偏移
+            List<TextLine> alignedLines = alignLines(lines, layoutWidth, blockStyle.getTextAlign(),
+                    clampResult.lastLineTruncated);
+            int totalHeight = alignedLines.size() * lineHeight;
 
-        // 点位计算依赖最终布局宽高
+            // 点位计算依赖最终布局宽高
+            Point point = resolvePoint(position, posterWidth, posterHeight, layoutWidth, totalHeight);
+
+            // 绝对定位场景允许通过 blockStyle 的基线策略强制修正绘制起点
+            int drawOffsetY = position instanceof AbsolutePosition
+                    ? blockStyle.getBaseLine().getOffset(graphics.getFontMetrics(baseFont), lineHeight)
+                    : baselineOffset;
+
+            return new TextLayoutResult(point, layoutWidth, totalHeight, lineHeight, baselineOffset,
+                    drawOffsetY, alignedLines, totalHeight, 0, appliedFontSize,
+                    clampResult.lastLineTruncated, 0);
+        }
+
+        int maxTextWidth = blockStyle.getMaxTextWidth();
+        int widthLimit;
+        if (wrapWidthOverride != null) {
+            widthLimit = wrapWidthOverride;
+        } else if (boxWidth != null) {
+            widthLimit = maxTextWidth > 0 ? Math.min(boxWidth, maxTextWidth) : boxWidth;
+        } else {
+            widthLimit = maxTextWidth;
+        }
+
+        List<TextLine> wrappedLines = splitLines(blockStyle, graphics, resolvedTextSpans, widthLimit);
+
+        Integer heightLines = null;
+        if (boxHeight != null) {
+            heightLines = Math.max(1, boxHeight / lineHeight);
+        }
+        Integer maxLines = blockStyle.getMaxLines();
+        Integer effectiveMaxLines = maxLines;
+        if (heightLines != null) {
+            effectiveMaxLines = effectiveMaxLines == null ? heightLines : Math.min(effectiveMaxLines, heightLines);
+        }
+
+        boolean overflowed = false;
+        boolean lastLineTruncated = false;
+        List<TextLine> lines = wrappedLines;
+        if (effectiveMaxLines != null && wrappedLines.size() > effectiveMaxLines) {
+            overflowed = true;
+            lastLineTruncated = true;
+            lines = clampBoxLines(graphics, wrappedLines, widthLimit, effectiveMaxLines,
+                    blockStyle.getTextOverflow());
+        }
+
+        int layoutWidth;
+        if (boxWidth != null) {
+            layoutWidth = boxWidth;
+        } else if (widthLimit > 0) {
+            layoutWidth = widthLimit;
+        } else {
+            layoutWidth = resolveMaxLineWidth(lines);
+        }
+
+        if (boxWidth != null && resolveMaxLineWidth(lines) > layoutWidth) {
+            overflowed = true;
+        }
+
+        List<TextLine> alignedLines = alignLines(lines, layoutWidth, blockStyle.getTextAlign(),
+                lastLineTruncated);
+        int contentHeight = alignedLines.size() * lineHeight;
+        int totalHeight = boxHeight != null ? boxHeight : contentHeight;
+        if (boxHeight != null && contentHeight > boxHeight) {
+            overflowed = true;
+        }
+
+        int verticalOffset = 0;
+        if (boxHeight != null && blockStyle.getVerticalAlign() != null) {
+            verticalOffset = blockStyle.getVerticalAlign().offset(boxHeight, contentHeight);
+        }
+
         Point point = resolvePoint(position, posterWidth, posterHeight, layoutWidth, totalHeight);
 
-        // 绝对定位场景允许通过 blockStyle 的基线策略强制修正绘制起点
-        int drawOffsetY = position instanceof AbsolutePosition
-                ? styleContext.getBlockStyle().getBaseLine().getOffset(graphics.getFontMetrics(baseFont), lineHeight)
-                : baselineOffset;
+        int drawOffsetY = verticalOffset + baselineOffset;
+        int clipHeight = boxHeight != null && contentHeight > boxHeight ? boxHeight : 0;
 
-        return new TextLayoutResult(point, layoutWidth, totalHeight, lineHeight, baselineOffset, drawOffsetY, alignedLines);
+        return new TextLayoutResult(point, layoutWidth, totalHeight, lineHeight, baselineOffset,
+                drawOffsetY, alignedLines, contentHeight, verticalOffset, appliedFontSize,
+                overflowed, clipHeight);
+    }
+
+    /**
+     * 按有效最大行数处理高度溢出文本行
+     *
+     * @param graphics         图形上下文
+     * @param lines            已完成自动换行的文本行
+     * @param widthLimit       换行宽度限制
+     * @param effectiveMaxLines 有效最大行数
+     * @param textOverflow     超出策略
+     * @return 处理后的文本行
+     */
+    private List<TextLine> clampBoxLines(Graphics2D graphics, List<TextLine> lines, int widthLimit,
+                                         int effectiveMaxLines, TextOverflow textOverflow) {
+        List<TextLine> clamped = new ArrayList<>(effectiveMaxLines);
+        if (textOverflow == TextOverflow.ELLIPSIS) {
+            for (int i = 0; i < effectiveMaxLines - 1; i++) {
+                clamped.add(lines.get(i));
+            }
+            TextLine last = lines.get(effectiveMaxLines - 1);
+            int limit = widthLimit > 0 ? widthLimit : resolveMaxLineWidth(lines);
+            if (limit > 0) {
+                last = truncateLine(graphics, last, limit, TextOverflow.ELLIPSIS, measurer, true);
+            }
+            clamped.add(last);
+            return clamped;
+        }
+        for (int i = 0; i < effectiveMaxLines; i++) {
+            clamped.add(lines.get(i));
+        }
+        if (widthLimit > 0 && !clamped.isEmpty()) {
+            int lastIndex = clamped.size() - 1;
+            clamped.set(lastIndex, truncateLine(graphics, clamped.get(lastIndex), widthLimit,
+                    TextOverflow.CLIP, measurer, true));
+        }
+        return clamped;
     }
 
 

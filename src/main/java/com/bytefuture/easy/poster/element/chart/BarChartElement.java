@@ -5,6 +5,7 @@ import com.bytefuture.easy.poster.element.chart.bar.BarChartLabelRenderer;
 import com.bytefuture.easy.poster.element.chart.bar.BarChartLayoutCalculator;
 import com.bytefuture.easy.poster.element.chart.bar.BarChartRangeResolver;
 import com.bytefuture.easy.poster.element.chart.base.ChartSeries;
+import com.bytefuture.easy.poster.element.chart.base.ChartTextSupport;
 import com.bytefuture.easy.poster.element.chart.base.ChartValueRange;
 import com.bytefuture.easy.poster.exception.PosterException;
 import com.bytefuture.easy.poster.geometry.Dimension;
@@ -565,9 +566,7 @@ public class BarChartElement extends AbstractDimensionElement<BarChartElement> {
                 g.setColor(backgroundColor);
                 g.fillRect(origin.getX(), origin.getY(), width, height);
             }
-            Font baseFont = Optional.ofNullable(context.getConfig().getFont()).orElse(
-                    new Font(context.getConfig().getFontName(), context.getConfig().getFontStyle(), context.getConfig().getFontSize())
-            );
+            Font baseFont = ChartTextSupport.resolveBaseFont(context);
             ChartValueRange valueRange = resolveValueRange();
             Font titleFont = baseFont.deriveFont(Font.BOLD, (float) titleFontSize);
             Font labelFont = baseFont.deriveFont(Font.PLAIN, (float) labelFontSize);
